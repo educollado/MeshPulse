@@ -2,6 +2,7 @@ name: meshpulse
 
 services:
   mqtt:
+    image: ${MESHPULSE_MQTT_IMAGE:-ghcr.io/educollado/meshpulse-mqtt:latest}
     build: ./mosquitto
     container_name: meshpulse-mqtt
     restart: unless-stopped
@@ -38,6 +39,7 @@ services:
       - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
 
   collector:
+    image: ${MESHPULSE_COLLECTOR_IMAGE:-ghcr.io/educollado/meshpulse-collector:latest}
     build: ./collector
     container_name: meshpulse-collector
     restart: unless-stopped
@@ -81,6 +83,7 @@ services:
       - outbound
 
   admin:
+    image: ${MESHPULSE_ADMIN_IMAGE:-ghcr.io/educollado/meshpulse-admin:latest}
     build: ./admin
     container_name: meshpulse-admin
     restart: unless-stopped

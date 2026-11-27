@@ -8,6 +8,7 @@
 <p align="center">
   <a href="docs/MANUAL.md">Manual de uso</a> ·
   <a href="#primer-despliegue">Despliegue</a> ·
+  <a href="#imágenes-docker">Imágenes Docker</a> ·
   <a href="#operación">Operación</a> ·
   <a href="#configurar-un-nodo-meshtastic">Configurar un nodo</a>
 </p>
@@ -105,6 +106,29 @@ entryPoints:
 ```
 
 Y el contenedor de Traefik debe publicar `8883:8883`.
+
+## Imágenes Docker
+
+GitHub Actions construye y publica imágenes para `linux/amd64` y `linux/arm64`
+en GitHub Container Registry:
+
+- `ghcr.io/educollado/meshpulse-admin:latest`
+- `ghcr.io/educollado/meshpulse-collector:latest`
+- `ghcr.io/educollado/meshpulse-mqtt:latest`
+
+La etiqueta `latest` sigue la rama principal. Cada publicación genera también
+etiquetas para la rama, la versión `vX.Y.Z` y el commit (`sha-xxxxxxx`). Para
+usar las imágenes ya construidas en lugar de compilarlas localmente:
+
+```bash
+docker compose pull
+docker compose up -d --no-build
+```
+
+Las variables `MESHPULSE_ADMIN_IMAGE`, `MESHPULSE_COLLECTOR_IMAGE` y
+`MESHPULSE_MQTT_IMAGE` permiten fijar otra versión en `.env`. El despliegue con
+`./deploy.sh` conserva el comportamiento habitual y reconstruye las imágenes
+desde el código fuente.
 
 ## Primer despliegue
 
