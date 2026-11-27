@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Canales · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard configuration-page">
+  <section class="intro">
+    <div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Canales</h1><p class="muted">Claves de los canales privados que este servidor puede descifrar.</p></div>
+    <div class="metric"><strong>{{ channel_names|length }}</strong><span>CANALES</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  <section class="panel key-panel configuration-section">
+    <div><span class="step">01</span><h2>Claves de canales</h2><p class="muted">Permiten descifrar dentro del servidor. Los paquetes se archivan aunque falte una clave.</p></div>
+    <form method="post" action="{{ url_for('create_channel_key') }}" class="key-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Canal<input name="channel" placeholder="Casa" maxlength="64" required></label>
+      <label>PSK en Base64<input type="password" name="psk" placeholder="Clave exportada por Meshtastic" required></label>
+      <button class="primary" type="submit">Guardar clave</button>
+    </form>
+    <div class="key-list">
+      {% for name in channel_names %}<div><span><i></i><strong>{{ name }}</strong><small>PSK almacenada</small></span><form method="post" action="{{ url_for('delete_channel_key', name=name) }}" data-confirm="¿Eliminar la clave de {{ name }}?"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="danger" title="Eliminar">×</button></form></div>{% else %}<p class="muted">Todavía no hay claves privadas guardadas.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="panel channel-share-panel configuration-section">
+    <div><span class="step">02</span><h2>Compartir canales</h2><p class="muted">Genera un QR compatible con Meshtastic con los nombres, las claves y el perfil SFNarrow de esta red.</p></div>
+    {% if channel_names %}
+    <form method="post" action="{{ url_for('share_channels') }}" class="channel-share-form" data-channel-share-form>
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <fieldset class="share-channel-list">
+        <legend>Canales incluidos</legend>
+        <div class="share-list-heading"><span>Canal</span><span>Principal</span><span>Uplink</span><span>Downlink</span><span>Posición</span><span>Precisa</span></div>
+        {% for name in channel_names %}<div class="share-channel-row" data-share-channel-row><label class="share-channel-name"><input type="checkbox" name="channels" value="{{ name }}" data-channel-included {{ 'checked' if shared_channels is defined and name in shared_channels else '' }}> <strong>{{ name }}</strong></label><label title="Canal principal"><input type="radio" name="primary" value="{{ name }}" aria-label="Usar {{ name }} como canal principal" {{ 'checked' if shared_channels is defined and shared_channels[0] == name else '' }}></label><label title="Uplink MQTT"><input type="checkbox" name="uplinks" value="{{ name }}" aria-label="Activar uplink en {{ name }}" {{ 'checked' if shared_uplinks is defined and name in shared_uplinks else '' }}></label><label title="Downlink MQTT"><input type="checkbox" name="downlinks" value="{{ name }}" aria-label="Activar downlink en {{ name }}" {{ 'checked' if shared_downlinks is defined and name in shared_downlinks else '' }}></label><label title="Compartir posición aproximada"><input type="checkbox" name="positions" value="{{ name }}" aria-label="Compartir posición en {{ name }}" {{ 'checked' if shared_positions is defined and name in shared_positions else '' }}></label><label title="Compartir posición precisa"><input type="checkbox" name="precise_positions" value="{{ name }}" aria-label="Usar posición precisa en {{ name }}" {{ 'checked' if shared_precise_positions is defined and name in shared_precise_positions else '' }}></label></div>{% endfor %}
+      </fieldset>
+      <p class="position-note">«Posición» comparte una ubicación aproximada de 2,9 km. «Precisa» comparte la ubicación completa.</p>
+      <div class="share-radio-summary"><span>REGIÓN <strong>EU 868</strong></span><span>ANCHO <strong>62</strong></span><span>SF <strong>7</strong></span><span>FRECUENCIA <strong>869,618 MHz</strong></span></div>
+      <p class="share-warning">Al importar este QR, Meshtastic sustituirá la lista de canales y aplicará el perfil de radio de esta red al equipo.</p>
+      <button class="primary" type="submit">Generar QR <span>→</span></button>
+    </form>
+    {% else %}<p class="muted">Guarda al menos una clave de canal para poder generar un QR.</p>{% endif %}
+  </section>
+
+  {% if share_url is defined %}
+  <section class="panel channel-qr-panel" aria-live="polite">
+    <div><span class="step">03</span><h2>QR listo para compartir</h2><p class="muted">Incluye {{ shared_channels|length }} canal{{ 'es' if shared_channels|length != 1 else '' }}. La clave queda dentro del QR: compártelo sólo con personas autorizadas.</p><ol>{% for name in shared_channels %}<li>{{ name }}{% if loop.first %} <small>PRINCIPAL</small>{% endif %}{% if name in shared_uplinks %} <small>UPLINK</small>{% endif %}{% if name in shared_downlinks %} <small>DOWNLINK</small>{% endif %}{% if name in shared_precise_positions %} <small>POS. PRECISA</small>{% elif name in shared_positions %} <small>POS. 2,9 KM</small>{% else %} <small>SIN POSICIÓN</small>{% endif %}</li>{% endfor %}</ol></div>
+    <div class="channel-qr-result">
+      <img src="data:image/svg+xml;base64,{{ share_qr }}" alt="QR de configuración para Meshtastic" width="320" height="320">
+      <label>Enlace Meshtastic<input type="text" value="{{ share_url }}" readonly data-share-url></label>
+      <div class="channel-share-actions"><button class="ghost" type="button" data-copy-share>Copiar enlace</button><a class="primary" href="{{ share_url }}" rel="noreferrer">Abrir en Meshtastic <span>↗</span></a></div>
+      <p class="copy-status" data-copy-status aria-live="polite"></p>
+    </div>
+  </section>
+  {% endif %}
+</main>
+<footer>MESHPULSE · CANALES</footer>
+{% endblock %}

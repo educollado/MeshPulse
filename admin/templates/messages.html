@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Privados · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard groups-page direct-messages-page">
+  <section class="intro">
+    <div><p class="eyebrow">CONVERSACIONES PRIVADAS PKI</p><h1>Privados</h1><p class="muted">Habla de forma privada con los nodos registrados en este MQTT.</p></div>
+    <div class="metric"><strong>{{ total_messages }}</strong><span>MENSAJES</span></div>
+  </section>
+  {% if nodes %}<div class="groups-layout">
+    <aside class="group-picker panel"><nav class="group-list" aria-label="Nodos disponibles">
+      {% for node in nodes %}<a class="{{ 'active' if selected_node and node.node_id == selected_node.node_id else '' }}" href="{{ url_for('direct_messages', nodo=node.node_id) }}">
+        <span><strong>{{ node.long_name or node.short_name or node.node_id }}</strong><small>{% if node.last_message_at %}<time data-time="{{ node.last_message_at }}">—</time>{% else %}{{ node.node_id }}{% endif %}</small></span><b>{{ node.message_count }}</b>
+      </a>{% endfor %}
+    </nav></aside>
+    <section class="conversation panel">
+      {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert group-alert {{ category }}">{{ message }}</div>{% endfor %}
+      <header class="conversation-header"><div><p class="eyebrow">NODO</p><h2>{{ selected_node.long_name or selected_node.short_name or selected_node.node_id }}</h2><small>{{ selected_node.node_id }} · MQTT {{ selected_node.mqtt_username }}</small></div><span>{{ selected_node.message_count }} {{ 'mensaje' if selected_node.message_count == 1 else 'mensajes' }}</span></header>
+      <div class="conversation-stream" data-scroll-bottom>
+        {% for item in direct_messages %}<article class="message-bubble direct-message {{ item.direction }}"><header><strong>{{ current_web_user if item.direction == 'outgoing' else (selected_node.long_name or selected_node.node_id) }}</strong><time data-absolute-time="{{ item.received_at }}">—</time></header><p>{{ item.text }}</p></article>
+        {% else %}<div class="empty group-empty"><strong>Aún no hay mensajes con este nodo.</strong><span>Escribe el primero para iniciar la conversación privada.</span></div>{% endfor %}
+      </div>
+      {% if direct_available %}<form class="message-composer" method="post" action="{{ url_for('send_direct_message', node_id_value=selected_node.node_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}"><label for="direct-message">Mensaje para {{ selected_node.long_name or selected_node.node_id }}</label>
+        <div><textarea id="direct-message" name="message" rows="2" required maxlength="{{ max_direct_message_bytes }}" placeholder="Escribe como {{ current_web_user }}…"></textarea><button class="primary" type="submit">Enviar</button></div>
+        <small>Cifrado PKI de extremo a extremo · máximo {{ max_direct_message_bytes }} bytes.</small>
+      </form>{% else %}<p class="composer-disabled">{{ direct_unavailable_reason }}</p>{% endif %}
+    </section>
+  </div>{% else %}<div class="empty groups-empty"><strong>No hay nodos MQTT registrados.</strong><span>Cuando un nodo con credenciales de este servidor sea observado, aparecerá aquí.</span></div>{% endif %}
+  <p class="groups-note">Cada cuenta MeshPulse conserva su propia identidad y clave privada. Sólo esa cuenta puede leer sus conversaciones.</p>
+</main>
+<footer class="groups-footer">MESHPULSE · PRIVATE MESSAGES</footer>
+{% endblock %}

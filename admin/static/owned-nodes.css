@@ -1,0 +1,177 @@
+.owned-section {
+  margin-top: 3.5rem;
+}
+
+.owned-section .section-title {
+  align-items: flex-start;
+}
+
+.owned-section .section-title h2,
+.owned-section .section-title p {
+  margin: 0;
+}
+
+.owned-section .section-title p {
+  margin-top: .35rem;
+}
+
+.owned-node-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.owned-node-card {
+  display: grid;
+  gap: 1.2rem;
+  min-width: 0;
+  padding: 1.25rem;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 35px #153d350b;
+}
+
+.owned-node-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+}
+
+.owned-node-head code {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: .65rem;
+  text-overflow: ellipsis;
+}
+
+.owned-node-state {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: #477c24;
+  font-size: .65rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.owned-node-state i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 4px #c9f24b25;
+}
+
+.owned-node-link {
+  display: grid;
+  gap: .3rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.owned-node-link:hover strong {
+  color: #08706b;
+}
+
+.owned-node-link strong {
+  overflow: hidden;
+  font-size: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owned-node-link small,
+.owned-node-hint {
+  color: var(--muted);
+  font-size: .7rem;
+}
+
+.owned-node-hint {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.owned-node-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: .5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.owned-node-metrics span {
+  display: grid;
+  gap: .25rem;
+  color: var(--muted);
+  font-size: .62rem;
+}
+
+.owned-node-metrics b {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: .72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owned-node-card.is-pending {
+  background: #fafbf8;
+  border-style: dashed;
+}
+
+.owned-node-card.is-pending .owned-node-state {
+  color: #8a6b22;
+}
+
+.owned-node-card.is-pending .owned-node-state i {
+  background: #dba92e;
+  box-shadow: 0 0 0 4px #dba92e20;
+}
+
+.owned-node-linker {
+  padding-top: .8rem;
+  border-top: 1px solid var(--line);
+}
+
+.owned-node-linker summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.owned-node-linker form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .5rem;
+  margin-top: .7rem;
+}
+
+.owned-node-linker select {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #fafbf8;
+  color: var(--ink);
+  padding: .65rem;
+  font: inherit;
+  font-size: .68rem;
+}
+
+.owned-node-linker .ghost {
+  padding: .6rem .7rem;
+  font-size: .68rem;
+}
+
+@media (max-width: 900px) {
+  .owned-node-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .owned-node-grid {
+    grid-template-columns: 1fr;
+  }
+}

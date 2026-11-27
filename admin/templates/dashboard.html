@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Red · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard">
+  <section class="intro">
+    <div><p class="eyebrow">OBSERVABILIDAD DE LA RED</p><h1>Estado de la malla</h1><p class="muted">Paquetes cifrados archivados y telemetría de tus nodos.</p></div>
+    <div class="metric network-node-count"><strong>{{ observed_total }}</strong><span>NODOS VISTOS</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+  {% if collector.last_error %}<div class="alert warning">Último aviso del colector: {{ collector.last_error }}</div>{% endif %}
+
+  <section class="stat-grid">
+    <article><span>PAQUETES TOTALES</span><strong>{{ network_stats.packets or 0 }}</strong></article>
+    <article><span>ÚLTIMAS 24 HORAS</span><strong>{{ network_stats.packets_24h or 0 }}</strong></article>
+    <article><span>POSICIONES</span><strong>{{ network_stats.positions or 0 }}</strong></article>
+    <article><span>ÚLTIMA RECEPCIÓN</span><strong class="time-value" data-time="{{ collector.last_message_at or '' }}">—</strong></article>
+  </section>
+
+  <section class="panel map-panel">
+    <div class="panel-heading"><div><span class="step">01</span><h2>Mapa de nodos</h2><p class="muted">Última posición e histórico recibido por MQTT.</p></div><div class="map-actions"><div id="node-filter" class="node-filter"><button class="ghost filter-toggle" type="button">Filtrar nodos</button><div class="filter-menu" hidden></div></div><button id="refresh-map" class="ghost" type="button">Actualizar</button></div></div>
+    <div id="mesh-map" class="mesh-map"><div class="map-empty">Esperando posiciones…</div></div>
+    <small class="map-note">Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Arrastra para moverte, usa la rueda o los botones para ampliar y pulsa un nodo para abrir su ficha.</small>
+  </section>
+
+  <section class="nodes-section owned-section">
+    <div class="section-title"><span class="step">02</span><div><h2>Mis nodos observados</h2><p class="muted">Nodos con credenciales propias creadas en este servidor MQTT.</p></div></div>
+    {% if registered_nodes %}<div class="owned-node-grid">
+      {% for item in registered_nodes %}{% set node = item.node %}
+      <article class="owned-node-card {{ 'is-pending' if not node else '' }}">
+        <div class="owned-node-head"><span class="owned-node-state"><i></i>{{ 'Observado' if node else 'Pendiente' }}</span><code>{{ item.username }}</code></div>
+        {% if node %}
+        <a class="owned-node-link" href="{{ url_for('node_detail', node_id_value=node.node_id) }}"><strong>{{ node.long_name or item.username }}</strong><small>{{ node.node_id }}{% if node.hardware %} · {{ node.hardware }}{% endif %}</small></a>
+        <div class="owned-node-metrics"><span>Visto <b class="relative-time" data-time="{{ node.last_seen }}">—</b></span><span>Batería <b>{% if node.battery_level is not none %}{{ node.battery_level|round|int }}%{% else %}—{% endif %}</b></span><span>Posición <b>{{ 'Sí' if node.latitude is not none else '—' }}</b></span></div>
+        {% else %}
+        <div class="owned-node-link"><strong>{{ item.username }}</strong><small>Esperando el primer anuncio con este nombre.</small></div>
+        <p class="owned-node-hint">La credencial MQTT está activa, pero todavía no coincide con ningún nodo observado.</p>
+        {% endif %}
+        <details class="owned-node-linker" {{ 'open' if not node else '' }}><summary>{{ 'Asociar nodo observado' if not node else 'Cambiar asociación' }}</summary>
+          <form method="post" action="{{ url_for('link_observed_node', username=item.username) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <select name="node_id"><option value="">Sin asociación manual</option>{% for candidate in observed_nodes %}<option value="{{ candidate.node_id }}" {{ 'selected' if node and candidate.node_id == node.node_id else '' }}>{{ candidate.long_name or candidate.short_name or candidate.node_id }} · {{ candidate.node_id }}</option>{% endfor %}</select>
+            <button class="ghost" type="submit">Guardar</button>
+          </form>
+        </details>
+      </article>
+      {% endfor %}
+    </div>{% else %}<div class="empty">Crea una credencial MQTT y el nodo aparecerá aquí.</div>{% endif %}
+  </section>
+
+  <section class="nodes-section observed-section">
+    <div class="section-title"><span class="step">03</span><h2>Nodos observados</h2><input class="node-search" id="node-search" type="search" placeholder="Buscar nodo por nombre, ID, hardware o canal" aria-label="Buscar nodo" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    {% if observed_nodes %}
+    <p class="observed-scroll-note" id="observed-count">Mostrando los {{ observed_nodes|length }} nodos más recientes de {{ observed_total }}{% if observed_total > observed_limit %} · el mapa conserva la red completa{% endif %}.</p>
+    <div class="observed-table-wrap"><table class="observed-table" data-sortable-table>
+      <thead><tr>
+        <th aria-sort="none"><button class="table-sort" type="button" data-sort-index="0" data-sort-type="text">Nodo <span aria-hidden="true">↕</span></button></th>
+        <th aria-sort="descending"><button class="table-sort" type="button" data-sort-index="1" data-sort-type="number">Última recepción <span aria-hidden="true">↓</span></button></th>
+        <th aria-sort="none"><button class="table-sort" type="button" data-sort-index="2" data-sort-type="number">Saltos <span aria-hidden="true">↕</span></button></th>
+        <th aria-sort="none"><button class="table-sort" type="button" data-sort-index="3" data-sort-type="number">Batería <span aria-hidden="true">↕</span></button></th>
+        <th aria-sort="none"><button class="table-sort" type="button" data-sort-index="4" data-sort-type="number">Radio <span aria-hidden="true">↕</span></button></th>
+        <th aria-sort="none"><button class="table-sort" type="button" data-sort-index="5" data-sort-type="number">Posición <span aria-hidden="true">↕</span></button></th>
+        <th aria-sort="none"><button class="table-sort" type="button" data-sort-index="6" data-sort-type="text">Tipo <span aria-hidden="true">↕</span></button></th>
+      </tr></thead>
+      <tbody>{% for node in observed_nodes %}<tr data-node-id="{{ node.node_id }}">
+        <td data-label="Nodo" data-sort-value="{{ node.long_name or node.short_name or node.node_id }}"><a class="node-link" href="{{ url_for('node_detail', node_id_value=node.node_id) }}"><strong>{{ node.long_name or node.node_id }}</strong><small>{{ node.short_name or node.node_id }}{% if node.hardware %} · {{ node.hardware }}{% endif %}</small></a></td>
+        <td data-label="Última recepción" class="relative-time" data-time="{{ node.last_seen }}" data-sort-value="{{ node.last_seen }}">—</td>
+        <td data-label="Saltos" data-sort-value="{{ node.last_hops_away if node.last_hops_away is not none else '' }}">{% if node.last_route_is_own %}<strong>Propio</strong><small>Último envío · <span data-time="{{ node.last_hop_at }}">—</span></small>{% elif node.last_hops_away is not none %}<strong>{{ 'Directo' if node.last_hops_away == 0 else node.last_hops_away ~ (' salto' if node.last_hops_away == 1 else ' saltos') }}</strong><small>vía <span title="{{ node.last_hop_gateway }}">{{ node.last_hop_gateway_name or node.last_hop_gateway }}</span> · <span data-time="{{ node.last_hop_at }}">—</span></small>{% else %}—<small>Sin ruta LoRa</small>{% endif %}</td>
+        <td data-label="Batería" data-sort-value="{{ node.battery_level if node.battery_level is not none else '' }}">{% if node.battery_level is not none %}{{ node.battery_level|round|int }}%<small>{% if node.voltage is not none %}{{ '%.2f'|format(node.voltage) }} V{% endif %}</small>{% else %}—{% endif %}</td>
+        <td data-label="Radio" data-sort-value="{{ node.rx_snr if node.rx_snr is not none else '' }}">{% if node.rx_snr is not none %}SNR {{ '%.1f'|format(node.rx_snr) }}<small>RSSI {{ node.rx_rssi }} dBm</small>{% else %}—{% endif %}</td>
+        <td data-label="Posición" data-sort-value="{{ node.latitude if node.latitude is not none else '' }}">{% if node.latitude is not none %}<span class="position-ok">Disponible</span><small>{{ '%.5f'|format(node.latitude) }}, {{ '%.5f'|format(node.longitude) }}</small>{% else %}—{% endif %}</td>
+        <td data-label="Tipo" data-sort-value="{{ node.last_kind or '' }}"><code>{{ node.last_kind }}</code><small>{{ node.last_channel or '—' }}</small></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty">El colector está listo. Los nodos aparecerán al recibir su primer paquete.</div>{% endif %}
+  </section>
+
+</main>
+<footer>MESHPULSE · PRIVATE MESH OBSERVABILITY</footer>
+{% endblock %}

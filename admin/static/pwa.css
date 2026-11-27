@@ -1,0 +1,15 @@
+.pwa-install {
+  background: var(--lime);
+  border: 0;
+  bottom: 1.25rem;
+  box-shadow: 0 10px 35px rgba(11, 75, 73, .3);
+  color: var(--teal);
+  cursor: pointer;
+  font: 800 .78rem/1 system-ui, sans-serif;
+  padding: .9rem 1.1rem;
+  position: fixed;
+  right: 1.25rem;
+  z-index: 2000;
+}
+
+.pwa-install[hidden] { display: none; }

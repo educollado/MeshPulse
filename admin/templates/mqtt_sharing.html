@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}MQTT · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard mqtt-sharing-page">
+  <section class="intro">
+    <div><p class="eyebrow">SALIDA CONTROLADA</p><h1>MQTT</h1><p class="muted">Credenciales de acceso al servidor y qué información de cada nodo propio se copia a brokers externos.</p></div>
+    <div class="metric"><strong>{{ destinations|length }}</strong><span>DESTINOS</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  <aside class="sharing-notice">
+    <strong>Sin tráfico LoRa adicional.</strong>
+    <span>MeshPulse copia únicamente paquetes ya recibidos. Nunca comparte mensajes de texto, mensajes PKI ni paquetes pertenecientes a nodos ajenos.</span>
+  </aside>
+
+  <section class="panel create-panel access-panel">
+    <div><span class="step">01</span><h2>Nueva credencial MQTT</h2><p class="muted">Una cuenta distinta por gateway, limitada a meshpulse/#.</p></div>
+    <form method="post" action="{{ url_for('create_node') }}" class="node-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Identificador<input name="username" pattern="[A-Za-z0-9._-]{1,64}" placeholder="gateway-norte" required></label>
+      <label>Contraseña<input class="password" type="password" name="password" minlength="12" maxlength="128" required></label>
+      <label>Repetir contraseña<input class="confirmation" type="password" name="confirmation" minlength="12" maxlength="128" required></label>
+      <div class="form-actions"><button type="button" class="ghost generate">Generar contraseña</button><button class="primary" type="submit">Crear nodo <span>＋</span></button></div>
+    </form>
+  </section>
+
+  <section class="panel sharing-section">
+    <div class="sharing-heading"><span class="step">02</span><div><h2>Credenciales activas</h2><p class="muted">Cada credencial sólo accede a meshpulse/#.</p></div></div>
+    {% if users %}<div class="node-list">
+      {% for user in users %}<article class="node-row">
+        <div class="node-icon"><i></i></div><div class="node-name"><strong>{{ user }}</strong><small>meshpulse/# · TLS 8883</small></div>
+        <details><summary class="ghost">Cambiar clave</summary><form method="post" action="{{ url_for('rotate_node_password', username=user) }}" class="rotate-form">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="username" value="{{ user }}">
+          <input class="password" type="password" name="password" minlength="12" maxlength="128" placeholder="Nueva contraseña" required><input class="confirmation" type="password" name="confirmation" minlength="12" maxlength="128" placeholder="Repetir contraseña" required>
+          <button type="button" class="ghost generate">Generar</button><button class="primary small">Guardar</button>
+        </form></details>
+        <form method="post" action="{{ url_for('delete_node', username=user) }}" data-confirm="¿Revocar el acceso de {{ user }}?"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="danger" title="Revocar">×</button></form>
+        <form method="post" action="{{ url_for('purge_node', username=user) }}" data-confirm="¿Eliminar por completo {{ user }}? Se borrarán su credencial MQTT, el nodo observado asociado, todos sus históricos, favoritos y reglas de compartición. Esta acción no se puede deshacer."><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost node-purge" type="submit">Eliminar todo</button></form>
+      </article>{% endfor %}
+    </div>{% else %}<div class="empty">Aún no hay credenciales de nodos.</div>{% endif %}
+  </section>
+
+  <section class="panel sharing-section">
+    <div class="sharing-heading"><span class="step">03</span><div><h2>Nueva compartición</h2><p class="muted">Selecciona el nodo, el servidor público y qué información quieres copiar. MeshPulse aplica automáticamente todos los datos de conexión.</p></div></div>
+    {% if owned_nodes %}
+    <form method="post" action="{{ url_for('save_mqtt_sharing_rule') }}" class="sharing-rule-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Nodo propio<select name="node_id" required>{% for node in owned_nodes %}<option value="{{ node.node_id }}">{{ node.long_name or node.short_name or node.node_id }} · {{ node.node_id }}</option>{% endfor %}</select></label>
+      <label>Servidor público<select name="destination" required>{% for preset_id, destination in destination_presets.items() %}<option value="{{ preset_id }}">{{ destination.name }} · {{ destination.host }}</option>{% endfor %}</select></label>
+      <fieldset><legend>Datos permitidos</legend><div class="kind-grid">
+        {% for kind, label in shareable_kinds.items() %}<label><input type="checkbox" name="kinds" value="{{ kind }}" {{ 'checked' if kind == 'map_report' else '' }}><span>{{ label }}</span></label>{% endfor %}
+      </div></fieldset>
+      <div class="preset-summary"><span>Puerto <strong>1883</strong></span><span>TLS <strong>No</strong></span><span>Cifrado <strong>Se conserva</strong></span><span>Root <strong>msh/EU_868</strong></span></div>
+      <p class="form-hint">El mapa público es la opción recomendada y Meshtastic lo publica sin cifrar por diseño. Los demás paquetes conservan el cifrado y la PSK del canal de origen; el servidor público solo podrá interpretarlos si conoce esa clave.</p>
+      <button class="primary" type="submit">Empezar a compartir</button>
+    </form>
+    {% elif not owned_nodes %}<div class="empty">Asocia primero una credencial MQTT con un nodo observado en la página Red.</div>
+    {% endif %}
+  </section>
+
+  <section class="panel sharing-section">
+    <div class="sharing-heading"><span class="step">04</span><div><h2>Comparticiones activas</h2><p class="muted">Puedes usar ambos servidores con el mismo nodo o elegir datos distintos para cada uno.</p></div></div>
+    <div class="rule-list">
+      {% for rule in rules %}{% set state = connection_states.get(rule.state_key, {}) %}<article class="rule-card">
+        <div><span class="connection-dot {{ 'connected' if state.get('connected') else 'disconnected' }}"></span><strong>{{ rule.node_name }}</strong><span>→</span><strong>{{ rule.destination_name }}</strong><small>{% for kind in rule.kinds %}{{ shareable_kinds.get(kind, kind) }}{{ ", " if not loop.last }}{% endfor %}</small><small>{% if state.get('pending_puback') %}Esperando confirmación del broker{% elif state.get('error') %}Error: {{ state.error }}{% elif state.get('connected') %}Conectado{% else %}Pendiente de conexión{% endif %}{% if state.get('forwarded') %} · {{ state.forwarded }} paquetes confirmados{% endif %}{% if state.get('publish_timeouts') %} · {{ state.publish_timeouts }} sin PUBACK{% endif %}</small></div>
+        <form method="post" action="{{ url_for('delete_mqtt_sharing_rule', rule_index=loop.index0) }}" data-confirm="¿Eliminar esta regla?"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="danger" title="Eliminar regla">×</button></form>
+      </article>{% else %}<div class="empty">Todavía no estás compartiendo ningún nodo.</div>{% endfor %}
+    </div>
+  </section>
+</main>
+<footer>MESHPULSE · MQTT</footer>
+{% endblock %}

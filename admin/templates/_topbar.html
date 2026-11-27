@@ -1,0 +1,49 @@
+{% set endpoint = request.endpoint or '' %}
+{% set network_active = endpoint in ('dashboard', 'favorites', 'activity', 'node_detail') %}
+{% set messages_active = endpoint in ('groups', 'send_group_message', 'direct_messages', 'send_direct_message') %}
+{% set nodes_active = endpoint in ('my_nodes', 'create_node', 'rotate_node_password', 'link_observed_node', 'delete_node', 'purge_node', 'devices', 'device_backups', 'download_device_backup') %}
+{% set admin_active = endpoint in ('configuration', 'mqtt_sharing', 'settings', 'users', 'web_user_detail', 'security_settings') %}
+<header class="topbar">
+  <a class="logo" href="{{ url_for('groups') if messaging_only and not can_view_network else url_for('dashboard') }}"><b>MP</b><span>MESHPULSE<small>NETWORK CONSOLE</small></span></a>
+  <nav class="topnav" aria-label="Navegación principal">
+    {% if not messaging_only or can_view_network %}<details class="nav-group{{ ' active' if network_active else '' }}">
+      <summary>Red</summary>
+      <div class="nav-menu">
+        <a class="{{ 'active' if endpoint in ('dashboard', 'node_detail') else '' }}" href="{{ url_for('dashboard') }}"><strong>Mapa y red</strong><small>Estado general de la malla</small></a>
+        <a class="{{ 'active' if endpoint == 'favorites' else '' }}" href="{{ url_for('favorites') }}"><strong>Favoritos</strong><small>Tus nodos destacados</small></a>
+        {% if not messaging_only %}<a class="{{ 'active' if endpoint == 'activity' else '' }}" href="{{ url_for('activity') }}"><strong>Actividad</strong><small>Tráfico recibido recientemente</small></a>{% endif %}
+      </div>
+    </details>{% endif %}
+    <details class="nav-group{{ ' active' if messages_active else '' }}">
+      <summary>Mensajes</summary>
+      <div class="nav-menu">
+        <a class="{{ 'active' if endpoint in ('groups', 'send_group_message') else '' }}" href="{{ url_for('groups') }}"><strong>Grupos</strong><small>Conversaciones por canal</small></a>
+        <a class="{{ 'active' if endpoint in ('direct_messages', 'send_direct_message') else '' }}" href="{{ url_for('direct_messages') }}"><strong>Privados</strong><small>Mensajes PKI por nodo</small></a>
+      </div>
+    </details>
+    <details class="nav-group{{ ' active' if nodes_active else '' }}">
+      <summary>Nodos</summary>
+      <div class="nav-menu">
+        <a class="{{ 'active' if endpoint in ('my_nodes', 'create_node', 'rotate_node_password', 'link_observed_node', 'delete_node', 'purge_node') else '' }}" href="{{ url_for('my_nodes') }}"><strong>Mis nodos</strong><small>Credenciales e inventario MQTT</small></a>
+        {% if not messaging_only or can_generate_devices %}<a class="{{ 'active' if endpoint == 'devices' else '' }}" href="{{ url_for('devices') }}"><strong>Configurar equipo</strong><small>Genera una configuración Meshtastic</small></a>{% endif %}
+        {% if not messaging_only %}<a class="{{ 'active' if endpoint in ('device_backups', 'download_device_backup') else '' }}" href="{{ url_for('device_backups') }}"><strong>Backups</strong><small>Copias de configuración</small></a>{% endif %}
+      </div>
+    </details>
+    <details class="nav-group{{ ' active' if admin_active else '' }}">
+      <summary>{{ 'Cuenta' if messaging_only else 'Administración' }}</summary>
+      <div class="nav-menu nav-menu-right">
+        {% if not messaging_only %}
+          <a class="{{ 'active' if endpoint == 'configuration' else '' }}" href="{{ url_for('configuration') }}"><strong>Canales</strong><small>Claves y canales privados</small></a>
+          <a class="{{ 'active' if endpoint == 'mqtt_sharing' else '' }}" href="{{ url_for('mqtt_sharing') }}"><strong>Compartir por MQTT</strong><small>Publicación en brokers externos</small></a>
+        {% endif %}
+        <a class="{{ 'active' if endpoint == 'security_settings' else '' }}" href="{{ url_for('security_settings') }}"><strong>Seguridad</strong><small>Segundo factor y sesiones</small></a>
+        {% if can_manage_users %}
+          <a class="{{ 'active' if endpoint == 'settings' else '' }}" href="{{ url_for('settings') }}"><strong>Ajustes</strong><small>Preferencias del servidor</small></a>
+          <a class="{{ 'active' if endpoint in ('users', 'web_user_detail') else '' }}" href="{{ url_for('users') }}"><strong>Usuarios</strong><small>Cuentas y permisos</small></a>
+        {% endif %}
+      </div>
+    </details>
+  </nav>
+  {% if collector is defined %}<div class="broker-state {{ 'offline' if not collector.connected else '' }}"><i></i> {{ 'COLECTOR ACTIVO' if collector.connected else 'COLECTOR EN ESPERA' }}</div>{% endif %}
+  <form class="topbar-logout" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost">Salir</button></form>
+</header>

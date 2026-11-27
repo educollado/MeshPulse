@@ -1,0 +1,33 @@
+.mqtt-sharing-page { max-width: 1180px; }
+.sharing-notice { display: flex; gap: .55rem 1rem; align-items: baseline; margin: 0 0 1.25rem; padding: 1rem 1.2rem; border: 1px solid #9dc7bd; border-radius: 14px; background: #eff9f5; color: #173f3a; }
+.sharing-notice span { color: #45635f; }
+.mqtt-sharing-page .access-panel { margin-bottom: 1.5rem; }
+.sharing-section { margin-bottom: 1.5rem; padding: 2.5rem; }
+.sharing-heading { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1.2rem; }
+.sharing-heading h2 { margin: 0 0 .25rem; }
+.sharing-rule-form > label { display: grid; gap: .38rem; color: #42605d; font-size: .76rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.sharing-rule-form select { width: 100%; min-height: 42px; }
+.rule-list { display: grid; gap: .7rem; }
+.rule-card { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: .9rem 1rem; border: 1px solid #d5e1de; border-radius: 12px; background: #fbfdfc; }
+.rule-card > div { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; }
+.rule-card small { flex-basis: 100%; color: #617572; }
+.connection-dot { width: 9px; height: 9px; border-radius: 50%; background: #b05a50; box-shadow: 0 0 0 4px #f6e7e5; }
+.connection-dot.connected { background: #2e8b6d; box-shadow: 0 0 0 4px #ddf3eb; }
+.sharing-rule-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: end; }
+.sharing-rule-form fieldset { grid-column: 1 / -1; padding: 0; border: 0; }
+.sharing-rule-form legend { margin-bottom: .6rem; color: #42605d; font-size: .76rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.kind-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .65rem; }
+.kind-grid label { display: flex; align-items: center; gap: .5rem; padding: .7rem; border: 1px solid #d5e1de; border-radius: 10px; background: #fff; }
+.form-hint { grid-column: 1 / -1; margin: 0; color: #677a77; font-size: .85rem; line-height: 1.45; }
+.preset-summary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .55rem; }
+.preset-summary span { padding: .45rem .65rem; border-radius: 8px; background: #edf5f2; color: #5a706c; font-size: .8rem; }
+.preset-summary strong { color: #173f3a; }
+.sharing-rule-form > button { justify-self: start; }
+@media (max-width: 800px) {
+  .sharing-section { padding: 1.5rem; }
+  .sharing-notice { display: block; }
+  .sharing-notice strong { display: block; margin-bottom: .3rem; }
+  .sharing-rule-form { grid-template-columns: 1fr; }
+  .kind-grid { grid-template-columns: 1fr; }
+  .rule-card { align-items: flex-start; }
+}

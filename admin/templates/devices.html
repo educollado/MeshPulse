@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Configurar equipo · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+
+<main class="dashboard devices-page" data-device-config data-mqtt-domain="{{ mqtt_domain }}" data-mqtt-port="{{ mqtt_plain_port }}" data-mqtt-root="{{ mqtt_root }}">
+  <nav class="device-subnav"><a class="active" href="{{ url_for('devices') }}">Generador</a>{% if not messaging_only %}<a href="{{ url_for('device_backups') }}">Backups</a>{% endif %}</nav>
+  <section class="intro">
+    <div><p class="eyebrow">ALTA DE EQUIPOS</p><h1>Generador de configuración</h1><p class="muted">Responde unas preguntas y descarga un perfil YAML listo para importar con la CLI de Meshtastic.</p></div>
+    <div class="metric"><strong>01</strong><span>PERFIL</span></div>
+  </section>
+
+  <div class="generator-layout">
+    <form id="device-config-form" class="device-form" autocomplete="off" data-channel-share-form data-channel-url-endpoint="{{ url_for('api_device_channel_url') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <section class="panel device-step">
+        <header><span class="step">01</span><div><h2>Identidad y función</h2><p class="muted">Cómo se reconocerá el nodo y qué papel tendrá en la malla.</p></div></header>
+        <div class="field-grid">
+          <label>Nombre largo<input name="long_name" maxlength="40" placeholder="Nomada03" required></label>
+          <label>Nombre corto<input name="short_name" maxlength="4" placeholder="N03" required></label>
+          <label>Rol<select name="role"><option value="CLIENT">CLIENT · participa normalmente</option><option value="CLIENT_MUTE">CLIENT_MUTE · no retransmite paquetes ajenos</option></select></label>
+          <label>Uso<select name="mobility"><option value="fixed">Fijo</option><option value="mobile">Móvil</option></select></label>
+          <label>GPS integrado<select name="gps"><option value="no">No</option><option value="yes">Sí</option></select></label>
+          <label class="toggle-field"><input type="checkbox" name="smart_position"><span><strong>Posición inteligente por LoRa</strong><small>Puede transmitir antes de 24 h cuando detecte movimiento.</small></span></label>
+          <div class="toggle-field"><span><strong>NodeInfo cada 24 horas</strong><small>Reduce anuncios automáticos sin impedir que el nodo responda cuando se solicita su información.</small></span></div>
+        </div>
+      </section>
+
+      <section class="panel device-step fixed-position-fields">
+        <header><span class="step">02</span><div><h2>Posición fija</h2><p class="muted">Se incluirá en el perfil y se usará también para el mapa MQTT.</p></div></header>
+        <div class="field-grid three-columns">
+          <label>Latitud<input type="number" name="latitude" min="-90" max="90" step="any" placeholder="40.5205674"></label>
+          <label>Longitud<input type="number" name="longitude" min="-180" max="180" step="any" placeholder="-3.9286518"></label>
+          <label>Altitud (m)<input type="number" name="altitude" step="1" placeholder="662"></label>
+        </div>
+      </section>
+
+      <section class="panel device-step">
+        <header><span class="step">03</span><div><h2>Internet y MQTT</h2><p class="muted">Elige si el nodo conecta solo por Wi-Fi o utiliza el proxy de la aplicación móvil.</p></div></header>
+        <div class="field-grid">
+          <label>Conexión a Internet<select name="internet"><option value="wifi">Wi-Fi del propio nodo</option><option value="proxy">Proxy Bluetooth del móvil</option></select></label>
+          <label>Seguridad del broker<select name="broker_mode"><option value="plain">Compatible · puerto {{ mqtt_plain_port }}, sin TLS</option><option value="tls">TLS · puerto 8883</option></select></label>
+          <div class="wifi-fields form-subgrid">
+            <label>SSID Wi-Fi<input name="wifi_ssid" maxlength="32" autocomplete="off"></label>
+            <label>Contraseña Wi-Fi<input type="password" name="wifi_password" maxlength="64" autocomplete="new-password"></label>
+          </div>
+          <label>Usuario MQTT<input name="mqtt_username" maxlength="64" pattern="[A-Za-z0-9._-]{1,64}" placeholder="nomada03" required></label>
+          <label>Contraseña MQTT<input type="password" name="mqtt_password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+          <label class="toggle-field"><input type="checkbox" name="map_reporting" checked><span><strong>Mapa por MQTT cada hora</strong><small>No genera tráfico LoRa.</small></span></label>
+          <label>Privacidad del mapa<select name="map_precision"><option value="15">15 bits · mayor precisión</option><option value="14" selected>14 bits · equilibrada</option><option value="13">13 bits · aproximada</option><option value="12">12 bits · mayor privacidad</option></select></label>
+          <label class="toggle-field"><input type="checkbox" name="telemetry" checked><span><strong>Telemetría del dispositivo</strong><small>Intervalo LoRa conservador de 24 horas.</small></span></label>
+          <div class="toggle-field"><span><strong>Información de vecinos por MQTT · activada</strong><small>Actualiza cada 4 horas sin transmitir informes por LoRa.</small></span></div>
+          <div class="toggle-field"><span><strong>18 mensajes rápidos incluidos</strong><small>Se instalarán automáticamente antes de reiniciar el nodo.</small></span></div>
+        </div>
+      </section>
+
+      <section class="panel device-step">
+        <header><span class="step">04</span><div><h2>Canales</h2><p class="muted">Elige los canales que se instalarán junto con el perfil SFNarrow de esta red.</p></div></header>
+        {% if channel_names %}
+        <fieldset class="share-channel-list device-channel-list">
+          <legend>Configuración por canal</legend>
+          <div class="share-list-heading"><span>Canal</span><span>Principal</span><span>Uplink</span><span>Downlink</span><span>Posición</span><span>Precisa</span></div>
+          {% for name in channel_names %}<div class="share-channel-row" data-share-channel-row><label class="share-channel-name"><input type="checkbox" name="channels" value="{{ name }}" data-channel-included> <strong>{{ name }}</strong></label><label title="Canal principal"><input type="radio" name="primary" value="{{ name }}" aria-label="Usar {{ name }} como canal principal"></label><label title="Uplink MQTT"><input type="checkbox" name="uplinks" value="{{ name }}" aria-label="Activar uplink en {{ name }}"></label><label title="Downlink MQTT"><input type="checkbox" name="downlinks" value="{{ name }}" aria-label="Activar downlink en {{ name }}"></label><label title="Compartir posición aproximada"><input type="checkbox" name="positions" value="{{ name }}" aria-label="Compartir posición en {{ name }}"></label><label title="Compartir posición precisa"><input type="checkbox" name="precise_positions" value="{{ name }}" aria-label="Usar posición precisa en {{ name }}"></label></div>{% endfor %}
+        </fieldset>
+        <p class="position-note">«Posición» comparte una ubicación aproximada de 2,9 km. «Precisa» comparte la ubicación completa.</p>
+        {% else %}<p class="muted">No hay canales disponibles para esta cuenta.</p>{% endif %}
+        <p class="device-channel-error alert error" data-channel-error hidden></p>
+        <details class="external-channel-url"><summary>Usar un enlace externo de Meshtastic</summary><label>URL de canales<input type="url" name="channel_url" placeholder="https://meshtastic.org/e/#..."><small>Se utilizará únicamente cuando no selecciones canales de MeshPulse.</small></label></details>
+      </section>
+
+      <section class="panel device-step">
+        <header><span class="step">05</span><div><h2>Cómo conectar al equipo</h2><p class="muted">Se utilizará únicamente para preparar los comandos mostrados debajo.</p></div></header>
+        <div class="field-grid">
+          <label>Método<select name="connection"><option value="serial">USB / puerto serie</option><option value="host">Wi-Fi / dirección IP</option></select></label>
+          <label>Puerto o dirección<input name="connection_target" value="/dev/ttyUSB0" required></label>
+        </div>
+      </section>
+
+      <div class="generator-action"><button class="primary" type="submit">Generar configuración <span>→</span></button></div>
+    </form>
+
+    <aside class="generator-result panel" aria-live="polite">
+      <div class="result-placeholder"><span>MP</span><h2>Tu perfil aparecerá aquí</h2><p>Las contraseñas se quedan en este navegador. Sólo se envía la selección de canales para generar su enlace Meshtastic.</p></div>
+      <div class="result-content" hidden>
+        <p class="eyebrow">PERFIL PREPARADO</p><h2 class="result-name">Nodo</h2>
+        <div class="profile-chips"></div>
+        <div class="profile-warning" hidden></div>
+        <h3>1. Descarga el perfil</h3>
+        <p class="muted">Guárdalo en un lugar seguro: contiene las contraseñas Wi-Fi y MQTT.</p>
+        <button class="primary download-config" type="button">Descargar YAML <span>↓</span></button>
+        <h3>2. Impórtalo y reinicia</h3>
+        <pre><code class="install-command"></code></pre>
+        <div class="result-buttons"><button class="ghost copy-command" type="button">Copiar comandos</button><button class="ghost show-config" type="button">Ver YAML</button></div>
+        <pre class="yaml-preview" hidden><code></code></pre>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer>MESHPULSE · DEVICE PROFILE GENERATOR</footer>
+{% endblock %}

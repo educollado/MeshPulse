@@ -1,0 +1,106 @@
+.node-data-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+}
+
+.node-data-grid.single {
+  grid-template-columns: 1fr;
+}
+
+.node-data-grid .telemetry-panel {
+  margin-top: 0;
+}
+
+.node-data-grid .telemetry-groups {
+  grid-template-columns: 1fr;
+}
+
+.insight-card {
+  min-width: 0;
+  padding: 1.5rem;
+}
+
+.insight-heading {
+  align-items: start;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.insight-heading h2 {
+  margin: .45rem 0 .2rem;
+}
+
+.insight-heading > small {
+  color: var(--muted);
+  flex: 0 0 auto;
+  font-size: .7rem;
+  padding-top: .2rem;
+}
+
+.neighbor-list {
+  display: grid;
+  gap: .55rem;
+}
+
+.neighbor-row {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 1rem;
+  padding-top: .7rem;
+  text-decoration: none;
+}
+
+a.neighbor-row:hover strong:first-child { color: var(--teal); }
+a.neighbor-row:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; }
+
+.neighbor-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.neighbor-row > span {
+  display: grid;
+  min-width: 0;
+}
+
+.neighbor-row code,
+.neighbor-row small {
+  color: var(--muted);
+  font-size: .67rem;
+}
+
+.neighbor-row > strong {
+  color: var(--teal);
+  white-space: nowrap;
+}
+
+.insight-empty {
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.55;
+  margin: 0;
+  padding: 1rem;
+}
+
+@media (max-width: 800px) {
+  .node-data-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .neighbor-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .neighbor-row > time {
+    grid-column: 1 / -1;
+  }
+
+}

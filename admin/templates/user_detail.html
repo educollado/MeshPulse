@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }} · Usuarios · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard users-page user-detail-page">
+  <a class="back-link" href="{{ url_for('users') }}">← Volver a usuarios</a>
+  <section class="user-detail-hero">
+    <div class="user-avatar user-avatar-large">{{ user.username[:2]|upper }}</div>
+    <div><p class="eyebrow">CUENTA DE USUARIO</p><h1>{{ user.username }}</h1><p class="muted">Creada <time data-absolute-time="{{ user.created_at }}">—</time></p></div>
+    <span class="mfa-state {{ 'enabled' if user.mfa_enabled else 'pending' }}">2FA {{ 'ACTIVO' if user.mfa_enabled else 'PENDIENTE' }}</span>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  <section class="panel user-permissions-panel">
+    <span class="step">01</span><h2>Rol y acceso</h2>
+    <p class="muted">Los administradores acceden a todo. Las cuentas de usuario sólo ven los grupos seleccionados y su propia seguridad, salvo que se les conceda ver la red.</p>
+    <form method="post" action="{{ url_for('update_web_user_access', username=user.username) }}" class="user-detail-form user-access-form" data-role-form>
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="access-fields">
+        <label>Rol<select name="role" data-role-select required><option value="admin" {{ 'selected' if user.role == 'admin' else '' }}>Administrador</option><option value="messaging" {{ 'selected' if user.role == 'messaging' else '' }}>Usuario</option></select></label>
+        <label>Nombre corto Meshtastic<input name="message_id" value="{{ user.message_id }}" pattern="[A-Za-z0-9]{1,12}" maxlength="12" placeholder="EC" required><small>La identidad virtual mostrará «{{ (user.message_id or 'EC')[:4] }}» como nombre corto.</small></label>
+      </div>
+      <fieldset class="channel-access" data-channel-access {{ 'hidden' if user.role != 'messaging' else '' }}><legend>Canales que puede leer y usar</legend>
+        {% for channel in channel_names %}<label><input type="checkbox" name="channels" value="{{ channel }}" {{ 'checked' if channel in user.channels else '' }}> {{ channel }}</label>{% else %}<small>No hay canales configurados todavía.</small>{% endfor %}
+      </fieldset>
+      <fieldset class="channel-access" data-channel-access {{ 'hidden' if user.role != 'messaging' else '' }}><legend>Red</legend>
+        <label><input type="checkbox" name="view_network" {{ 'checked' if user.view_network else '' }}> Ver red: página Red, mapa y fichas de nodo (sólo lectura)</label>
+        <label><input type="checkbox" name="read_node_messages" {{ 'checked' if user.read_node_messages else '' }}> Leer el contenido textual observado en los paquetes de los nodos</label>
+      </fieldset>
+      <fieldset class="channel-access" data-channel-access {{ 'hidden' if user.role != 'messaging' else '' }}><legend>Equipos</legend>
+        <label><input type="checkbox" name="generate_devices" {{ 'checked' if user.generate_devices else '' }}> Generar configuración: perfil de equipo (sin backups ni restore)</label>
+      </fieldset>
+      <div class="form-actions"><button class="primary" type="submit">Guardar permisos <span>→</span></button></div>
+    </form>
+  </section>
+
+  <div class="user-detail-grid">
+    <section class="panel user-action-panel">
+      <span class="step">02</span><h2>Cambiar contraseña</h2>
+      <p class="muted">La sesión actual de este usuario se cerrará al guardar la contraseña nueva.</p>
+      <form method="post" action="{{ url_for('rotate_web_user_password', username=user.username) }}" class="user-detail-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Nueva contraseña<input class="password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+        <label>Repetir contraseña<input class="confirmation" type="password" name="confirmation" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+        <div class="form-actions"><button type="button" class="ghost generate">Generar contraseña</button><button class="primary" type="submit">Guardar contraseña <span>→</span></button></div>
+      </form>
+    </section>
+
+    <section class="panel user-action-panel">
+      <span class="step">03</span><h2>Segundo factor</h2>
+      {% if is_primary_user %}<p class="muted">El 2FA del administrador principal sólo puede recuperarse con sus códigos de emergencia o desde el servidor con <code>recover_admin.py</code>.</p>{% elif user.mfa_enabled %}
+        <div class="user-security-stats"><span><strong>{{ user.recovery_count }}</strong>Códigos disponibles</span><span><strong>{{ user.trusted_devices }}</strong>Dispositivos recordados</span></div>
+        <p class="muted">Al anularlo se cerrarán sus sesiones. En el siguiente acceso tendrá que escanear un QR y crear un 2FA nuevo.</p>
+        <form method="post" action="{{ url_for('reset_web_user_mfa', username=user.username) }}" data-confirm="¿Anular el 2FA de {{ user.username }} y cerrar todas sus sesiones?">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="ghost user-wide-action" type="submit">Anular 2FA actual</button>
+        </form>
+      {% else %}
+        <p class="muted">Este usuario no tiene ahora un autenticador asociado. Se le obligará a configurarlo cuando vuelva a entrar.</p>
+        <div class="mfa-pending-note">CONFIGURACIÓN PENDIENTE</div>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if not is_primary_user %}<section class="panel user-danger-zone">
+    <div><span class="step">04</span><h2>Eliminar cuenta</h2><p class="muted">Revoca definitivamente su acceso al panel y elimina su configuración 2FA.</p></div>
+    <form method="post" action="{{ url_for('delete_web_user', username=user.username) }}" data-confirm="¿Eliminar definitivamente el acceso de {{ user.username }}?">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="danger-text" type="submit">Eliminar usuario</button>
+    </form>
+  </section>{% endif %}
+</main>
+<footer>MESHPULSE · USER PROFILE</footer>
+{% endblock %}

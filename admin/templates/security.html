@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Seguridad · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard security-page">
+  <section class="intro">
+    <div><p class="eyebrow">CUENTA · {{ current_web_user }}</p><h1>Seguridad</h1><p class="muted">Segundo factor, recuperación y dispositivos de confianza.</p></div>
+    <div class="metric"><strong>2FA</strong><span>ACTIVO</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  {% if must_change_password %}<section class="panel security-panel security-reset-panel">
+    <span class="step">00</span><h2>Cambio de contraseña obligatorio</h2>
+    <p class="muted">La cuenta se recuperó desde el servidor. Debes establecer una contraseña nueva antes de seguir usando MeshPulse.</p>
+    <form method="post" action="{{ url_for('change_own_password') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Nueva contraseña<input class="password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <label>Repetir contraseña<input class="confirmation" type="password" name="confirmation" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <button class="primary" type="submit">Guardar contraseña nueva</button>
+    </form>
+  </section>{% endif %}
+
+  <div class="security-grid">
+    <section class="panel security-panel">
+      <span class="step">01</span><h2>Códigos de recuperación</h2>
+      <p class="muted">Quedan <strong>{{ recovery_count }}</strong> códigos disponibles. Al generar otros, los anteriores dejarán de funcionar.</p>
+      <form method="post" action="{{ url_for('regenerate_recovery_codes') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Código actual del autenticador<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <button class="primary" type="submit">Generar códigos nuevos <span>↻</span></button>
+      </form>
+    </section>
+
+    <section class="panel security-panel">
+      <span class="step">02</span><h2>Dispositivos recordados</h2>
+      <p class="muted"><strong>{{ trusted_devices|length }}</strong> dispositivo{{ '' if trusted_devices|length == 1 else 's' }} puede omitir el 2FA durante un máximo de 30 días. La contraseña sigue siendo obligatoria al iniciar una sesión nueva.</p>
+      {% if trusted_devices %}<form method="post" action="{{ url_for('forget_trusted_devices') }}" data-confirm="¿Olvidar todos los dispositivos recordados?">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="ghost" type="submit">Olvidar todos</button>
+      </form>{% else %}<p class="security-empty">No hay dispositivos recordados.</p>{% endif %}
+    </section>
+  </div>
+  {% if is_primary_admin %}<section class="panel security-panel security-reset-panel">
+    <span class="step">03</span><h2>Sustituir autenticador 2FA</h2>
+    <p class="muted">Confirma con un código actual. Se cerrará la sesión y, al volver a entrar, MeshPulse mostrará un QR nuevo. Los códigos de recuperación y dispositivos recordados actuales dejarán de servir.</p>
+    <form method="post" action="{{ url_for('reset_own_mfa') }}" data-confirm="¿Sustituir el 2FA del administrador principal? Necesitarás configurarlo de nuevo.">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Código actual del autenticador<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+      <button class="ghost" type="submit">Regenerar 2FA</button>
+    </form>
+  </section>{% endif %}
+</main>
+<footer>MESHPULSE · ACCOUNT SECURITY</footer>
+{% endblock %}

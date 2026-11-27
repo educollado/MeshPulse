@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Verificación en dos pasos · MeshPulse{% endblock %}
+{% block body %}
+<main class="login-shell">
+  <section class="brand-panel">
+    <div class="brand-mark">MP</div>
+    <p class="eyebrow">ACCESO PROTEGIDO</p>
+    <h1>Doble<br><span>factor.</span></h1>
+    <p class="lede">La contraseña abre la primera puerta. Tu autenticador confirma que realmente eres tú.</p>
+  </section>
+  <section class="login-card mfa-card">
+    {% if mode == 'setup' %}
+      <p class="eyebrow">PRIMER ACCESO · {{ username }}</p>
+      <h2>Activa el 2FA</h2>
+      <p class="muted">Escanea el código con Aegis, Google Authenticator, Microsoft Authenticator u otra aplicación TOTP.</p>
+      {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+      <img class="mfa-qr" src="{{ url_for('mfa_qr') }}" alt="Código QR para configurar el autenticador">
+      <details class="mfa-manual"><summary>No puedo escanear el QR</summary><p>Introduce manualmente esta clave:</p><code>{{ secret }}</code></details>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Código de seis cifras<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus></label>
+        <label class="remember-device"><input type="checkbox" name="remember_device" value="yes" checked><span><strong>Recordar este dispositivo</strong><small>No volver a pedir el 2FA durante 30 días en este navegador.</small></span></label>
+        <button class="primary" type="submit">Activar y entrar <span>→</span></button>
+      </form>
+    {% elif mode == 'verify' %}
+      <p class="eyebrow">SEGUNDO FACTOR · {{ username }}</p>
+      <h2>Confirma el acceso</h2>
+      <p class="muted">Introduce el código de tu aplicación autenticadora o uno de tus códigos de recuperación.</p>
+      {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Código de seguridad<input name="code" inputmode="text" maxlength="16" autocomplete="one-time-code" required autofocus></label>
+        <label class="remember-device"><input type="checkbox" name="remember_device" value="yes" checked><span><strong>Recordar este dispositivo</strong><small>No volver a pedir el 2FA durante 30 días en este navegador.</small></span></label>
+        <button class="primary" type="submit">Verificar <span>→</span></button>
+      </form>
+      <a class="mfa-back" href="{{ url_for('login') }}">Volver al inicio de sesión</a>
+    {% else %}
+      <p class="eyebrow">CÓDIGOS DE EMERGENCIA</p>
+      <h2>Guárdalos ahora</h2>
+      <p class="muted">Cada código sirve una sola vez si pierdes el móvil. No volverán a mostrarse.</p>
+      <div class="recovery-codes">{% for code in recovery_codes %}<code>{{ code }}</code>{% endfor %}</div>
+      <p class="mfa-warning">Guárdalos en tu gestor de contraseñas o imprímelos. No los dejes únicamente en este dispositivo.</p>
+      <a class="primary mfa-continue" href="{{ url_for(recovery_return or 'dashboard') }}">Ya los he guardado <span>→</span></a>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

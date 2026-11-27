@@ -1,0 +1,92 @@
+/* Densidad de consola: prioriza información visible sin reducir controles táctiles. */
+.topbar {
+  gap: 1.25rem;
+  height: 72px;
+  padding-inline: clamp(1rem, 3vw, 3rem);
+}
+
+.logo b { height: 38px; width: 38px; }
+.dashboard:not(.groups-page) { margin: 2rem auto; }
+.intro { margin-bottom: 1.25rem; }
+.intro h1,
+.node-hero h1,
+.user-detail-hero h1 {
+  font-size: clamp(2rem, 3.5vw, 3.25rem);
+}
+.metric strong { font-size: 2.6rem; }
+.node-hero,
+.user-detail-hero { margin-block: 1.25rem; }
+
+.nodes-section,
+.observed-section,
+.access-panel,
+.key-panel { margin-top: 2.25rem; }
+.messages-section,
+.packet-section,
+.backup-library,
+.node-danger-zone { margin-top: 2rem; }
+.section-title { margin-bottom: .85rem; }
+
+.create-panel { gap: 2rem; padding: 1.75rem; }
+.key-panel { gap: 1.4rem 2rem; padding: 1.75rem; }
+.device-step,
+.generator-result,
+.sharing-section,
+.backup-card,
+.local-restore-help,
+.security-panel,
+.user-permissions-panel,
+.user-action-panel { padding: 1.5rem; }
+.user-create-panel { margin-bottom: 2rem; }
+.empty { padding: 2rem; }
+footer { padding: 1.25rem; }
+
+@media (max-width: 800px) {
+  .topbar {
+    gap: .4rem .75rem;
+    min-height: 104px;
+    padding-block: .5rem;
+  }
+  .nav-menu,
+  .nav-menu-right { top: 102px; }
+  .dashboard:not(.groups-page) {
+    margin: 1.25rem auto;
+    width: min(1120px, calc(100% - 1rem));
+  }
+  .intro { margin-bottom: 1rem; }
+  .intro h1,
+  .node-hero h1,
+  .user-detail-hero h1 {
+    font-size: clamp(1.8rem, 8vw, 2.35rem);
+    line-height: 1;
+  }
+  .intro .muted { line-height: 1.4; margin-block: .35rem 0; }
+  .eyebrow { font-size: .64rem; }
+  .node-hero,
+  .user-detail-hero { margin-block: 1rem; }
+  .nodes-section,
+  .observed-section,
+  .access-panel,
+  .key-panel { margin-top: 1.5rem; }
+  .messages-section,
+  .packet-section,
+  .backup-library,
+  .node-danger-zone { margin-top: 1.5rem; }
+  .create-panel,
+  .key-panel,
+  .device-step,
+  .generator-result,
+  .sharing-section,
+  .backup-card,
+  .local-restore-help,
+  .security-panel,
+  .user-permissions-panel,
+  .user-action-panel { padding: 1rem; }
+  .stat-grid article { padding: 1rem; }
+  .stat-grid strong { font-size: 1.5rem; }
+  .mesh-map { height: 300px; margin-top: .9rem; }
+  .detail-grid article { min-height: 105px; padding: 1rem; }
+  .detail-grid strong { font-size: 1.5rem; }
+  .empty { padding: 1.5rem 1rem; }
+  footer { padding: 1rem; }
+}

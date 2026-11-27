@@ -1,0 +1,10 @@
+.chart-card-wide {
+  grid-column: 1 / -1;
+}
+
+.chart-note {
+  color: var(--muted);
+  font-size: .68rem;
+  line-height: 1.45;
+  margin: .65rem 0 0;
+}

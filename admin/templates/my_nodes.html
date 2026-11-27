@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Mis nodos · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard mqtt-sharing-page nodes-page">
+  <section class="intro">
+    <div><p class="eyebrow">INVENTARIO MQTT</p><h1>Mis nodos</h1><p class="muted">{{ 'Aquí aparecen todos los nodos. Puedes asignarlos o reasignarlos a cualquier usuario de MeshPulse.' if is_node_admin else 'Aquí aparecen únicamente los nodos asignados a tu cuenta.' }}</p></div>
+    <div class="metric"><strong>{{ registered_nodes|length }}</strong><span>{{ 'NODOS TOTALES' if is_node_admin else 'NODOS PROPIOS' }}</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  <section class="panel create-panel access-panel">
+    <div><span class="step">01</span><h2>Nueva credencial MQTT</h2><p class="muted">La credencial quedará asignada a {{ current_web_user }} y limitada a meshpulse/#.</p></div>
+    <form method="post" action="{{ url_for('create_node') }}" class="node-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Identificador<input name="username" pattern="[A-Za-z0-9._-]{1,64}" placeholder="gateway-norte" required></label>
+      <label>Contraseña<input class="password" type="password" name="password" minlength="12" maxlength="128" required></label>
+      <label>Repetir contraseña<input class="confirmation" type="password" name="confirmation" minlength="12" maxlength="128" required></label>
+      <div class="form-actions"><button type="button" class="ghost generate">Generar contraseña</button><button class="primary" type="submit">Crear nodo <span>＋</span></button></div>
+    </form>
+  </section>
+
+  <section class="panel sharing-section">
+    <div class="sharing-heading"><span class="step">02</span><div><h2>{{ 'Nodos de todos los usuarios' if is_node_admin else 'Mis nodos' }}</h2><p class="muted">Asocia cada credencial con el nodo que ya haya aparecido en la red.</p></div></div>
+    {% if registered_nodes %}<div class="node-list">
+      {% for item in registered_nodes %}<article class="node-row node-management-row">
+        <div class="node-icon"><i></i></div>
+        <div class="node-name"><strong>{{ item.username }}</strong><small>{% if is_node_admin %}Propietario: {{ item.owner or 'sin propietario' }} · {% endif %}{% if item.node %}{{ item.node.long_name or item.node.short_name or item.node.node_id }} · {{ item.node.node_id }}{% else %}Sin nodo observado asociado{% endif %}</small></div>
+        <div class="node-actions">
+          {% if is_node_admin %}<details class="node-action-menu"><summary class="ghost node-action">Asignar</summary><form method="post" action="{{ url_for('assign_node_owner', username=item.username) }}" class="rotate-form">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}"><select name="owner"><option value="">Sin propietario</option>{% for username in web_usernames %}<option value="{{ username }}" {{ 'selected' if item.owner and item.owner|lower == username|lower else '' }}>{{ username }}</option>{% endfor %}</select><button class="primary small">Asignar</button>
+          </form></details>{% endif %}
+          <details class="node-action-menu"><summary class="ghost node-action">Asociar</summary><form method="post" action="{{ url_for('link_observed_node', username=item.username) }}" class="rotate-form">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}"><select name="node_id"><option value="">Sin asociación manual</option>{% for node in observed_nodes %}<option value="{{ node.node_id }}" {{ 'selected' if item.node and item.node.node_id == node.node_id else '' }}>{{ node.long_name or node.short_name or node.node_id }} · {{ node.node_id }}</option>{% endfor %}</select><button class="primary small">Guardar</button>
+          </form></details>
+          <details class="node-action-menu"><summary class="ghost node-action">Cambiar clave</summary><form method="post" action="{{ url_for('rotate_node_password', username=item.username) }}" class="rotate-form node-password-form">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="username" value="{{ item.username }}"><input class="password" type="password" name="password" minlength="12" maxlength="128" placeholder="Nueva contraseña" required><input class="confirmation" type="password" name="confirmation" minlength="12" maxlength="128" placeholder="Repetir contraseña" required><button type="button" class="ghost generate">Generar</button><button class="primary small">Guardar</button>
+          </form></details>
+          <form method="post" action="{{ url_for('delete_node', username=item.username) }}" data-confirm="¿Revocar el acceso de {{ item.username }}?"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost node-action node-revoke" type="submit">Revocar</button></form>
+          <form method="post" action="{{ url_for('purge_node', username=item.username) }}" data-confirm="¿Eliminar por completo {{ item.username }} y todos sus históricos? Esta acción no se puede deshacer."><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="ghost node-action node-purge" type="submit">Eliminar todo</button></form>
+        </div>
+      </article>{% endfor %}
+    </div>{% else %}<div class="empty">{{ 'Todavía no hay credenciales MQTT.' if is_node_admin else 'Aún no has añadido ningún nodo.' }}</div>{% endif %}
+    {% if observed_total > observed_nodes|length %}<p class="form-hint">Se muestran los {{ observed_nodes|length }} nodos observados más recientes de {{ observed_total }}.</p>{% endif %}
+  </section>
+</main>
+<footer>MESHPULSE · NODES</footer>
+{% endblock %}

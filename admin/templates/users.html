@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Usuarios · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard users-page">
+  <section class="intro">
+    <div><p class="eyebrow">CONTROL DE ACCESO</p><h1>Usuarios</h1><p class="muted">Cuentas autorizadas para entrar en el panel, tu segundo factor y dispositivos de confianza.</p></div>
+    <div class="metric"><strong>{{ additional_users|length + 1 }}</strong><span>USUARIOS</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  <section class="panel create-panel user-create-panel">
+    <div><span class="step">01</span><h2>Nuevo usuario</h2><p class="muted">Asigna acceso completo de administración o limita la cuenta a determinados grupos.</p></div>
+    <form method="post" action="{{ url_for('create_web_user') }}" class="node-form user-access-form" data-role-form>
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Usuario<input name="username" pattern="[A-Za-z0-9._-]{1,64}" autocomplete="off" required></label>
+      <label>Rol<select name="role" data-role-select required><option value="admin">Administrador</option><option value="messaging">Usuario</option></select></label>
+      <label>Nombre corto Meshtastic<input name="message_id" pattern="[A-Za-z0-9]{1,12}" maxlength="12" placeholder="EC" autocomplete="off" required><small>Identifica la identidad virtual; Meshtastic utiliza sus primeros 4 caracteres.</small></label>
+      <fieldset class="channel-access" data-channel-access hidden><legend>Canales que puede leer y usar</legend>
+        {% for channel in channel_names %}<label><input type="checkbox" name="channels" value="{{ channel }}"> {{ channel }}</label>{% else %}<small>No hay canales configurados todavía.</small>{% endfor %}
+      </fieldset>
+      <fieldset class="channel-access" data-channel-access hidden><legend>Red</legend>
+        <label><input type="checkbox" name="view_network"> Ver red: página Red, mapa y fichas de nodo (sólo lectura)</label>
+        <label><input type="checkbox" name="read_node_messages"> Leer el contenido textual observado en los paquetes de los nodos</label>
+      </fieldset>
+      <fieldset class="channel-access" data-channel-access hidden><legend>Equipos</legend>
+        <label><input type="checkbox" name="generate_devices"> Generar configuración: perfil de equipo (sin backups ni restore)</label>
+      </fieldset>
+      <label>Contraseña<input class="password" type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <label>Repetir contraseña<input class="confirmation" type="password" name="confirmation" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <div class="form-actions"><button type="button" class="ghost generate">Generar contraseña</button><button class="primary" type="submit">Crear usuario <span>＋</span></button></div>
+    </form>
+  </section>
+
+  <section class="nodes-section">
+    <div class="section-title"><span class="step">02</span><h2>Cuentas activas</h2></div>
+    <div class="user-list panel">
+      <article class="user-row primary-user-row">
+        <a class="user-profile-link" href="{{ url_for('web_user_detail', username=primary_username) }}">
+          <div class="user-avatar">{{ primary_username[:2]|upper }}</div>
+          <div class="user-name"><strong>{{ primary_username }}</strong><small>Administrador principal · ID {{ primary_message_id or 'sin asignar' }}</small></div>
+        </a>
+        <span class="mfa-state {{ 'enabled' if primary_mfa_enabled else 'pending' }}">2FA {{ 'ACTIVO' if primary_mfa_enabled else 'PENDIENTE' }}</span>
+        <span class="user-role">PROPIETARIO</span>
+        <a class="ghost user-open" href="{{ url_for('web_user_detail', username=primary_username) }}">Abrir ficha →</a>
+      </article>
+      {% for user in additional_users %}<article class="user-row">
+        <a class="user-profile-link" href="{{ url_for('web_user_detail', username=user.username) }}">
+          <div class="user-avatar">{{ user.username[:2]|upper }}</div>
+          <div class="user-name"><strong>{{ user.username }}</strong><small>{{ 'Administrador' if user.role == 'admin' else 'Usuario' }} · ID {{ user.message_id or 'sin asignar' }}{{ ' · Red' if user.view_network else '' }}{{ ' · Equipos' if user.generate_devices else '' }}</small></div>
+        </a>
+        <span class="mfa-state {{ 'enabled' if user.mfa_enabled else 'pending' }}">2FA {{ 'ACTIVO' if user.mfa_enabled else 'PENDIENTE' }}</span>
+        <span class="user-role">{{ 'ADMIN' if user.role == 'admin' else 'USUARIO' }}</span>
+        <a class="ghost user-open" href="{{ url_for('web_user_detail', username=user.username) }}">Abrir ficha →</a>
+      </article>{% endfor %}
+    </div>
+  </section>
+
+  <section class="nodes-section">
+    <div class="section-title"><span class="step">03</span><h2>Seguridad</h2></div>
+    <div class="security-grid">
+      <section class="panel security-panel">
+        <span class="step">04</span><h2>Códigos de recuperación</h2>
+        <p class="muted">Quedan <strong>{{ recovery_count }}</strong> códigos disponibles. Al generar otros, los anteriores dejarán de funcionar.</p>
+        <form method="post" action="{{ url_for('regenerate_recovery_codes') }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <label>Código actual del autenticador<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+          <button class="primary" type="submit">Generar códigos nuevos <span>↻</span></button>
+        </form>
+      </section>
+
+      <section class="panel security-panel">
+        <span class="step">05</span><h2>Dispositivos recordados</h2>
+        <p class="muted"><strong>{{ trusted_devices|length }}</strong> dispositivo{{ '' if trusted_devices|length == 1 else 's' }} puede omitir el 2FA durante un máximo de 30 días. La contraseña sigue siendo obligatoria al iniciar una sesión nueva.</p>
+        {% if trusted_devices %}<form method="post" action="{{ url_for('forget_trusted_devices') }}" data-confirm="¿Olvidar todos los dispositivos recordados?">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="ghost" type="submit">Olvidar todos</button>
+        </form>{% else %}<p class="security-empty">No hay dispositivos recordados.</p>{% endif %}
+      </section>
+    </div>
+    {% if is_primary_admin %}<section class="panel security-panel security-reset-panel">
+      <span class="step">06</span><h2>Sustituir autenticador 2FA</h2>
+      <p class="muted">Confirma con un código actual. Se cerrará la sesión y, al volver a entrar, MeshPulse mostrará un QR nuevo. Los códigos de recuperación y dispositivos recordados actuales dejarán de servir.</p>
+      <form method="post" action="{{ url_for('reset_own_mfa') }}" data-confirm="¿Sustituir el 2FA del administrador principal? Necesitarás configurarlo de nuevo.">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Código actual del autenticador<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+        <button class="ghost" type="submit">Regenerar 2FA</button>
+      </form>
+    </section>{% endif %}
+  </section>
+</main>
+<footer>MESHPULSE · USER ACCESS</footer>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Ajustes · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard configuration-page settings-page">
+  <section class="intro">
+    <div><p class="eyebrow">AJUSTES DEL SERVIDOR</p><h1>Ajustes</h1><p class="muted">Preferencias generales de almacenamiento y funcionamiento de MeshPulse.</p></div>
+    <div class="metric"><strong>{{ retention_days }}</strong><span>DÍAS</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  <section class="panel configuration-section retention-panel">
+    <div><span class="step">01</span><h2>Periodo de retención</h2><p class="muted">Tiempo durante el que se conservan paquetes, posiciones, telemetría y mensajes. Los datos más antiguos se eliminan automáticamente.</p></div>
+    <form method="post" action="{{ url_for('update_retention') }}" class="retention-form">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="retention-days">Días
+        <span class="retention-input"><input id="retention-days" name="retention_days" type="number" min="{{ min_retention_days }}" max="{{ max_retention_days }}" step="1" value="{{ retention_days }}" required><span>días</span></span>
+        <small>Entre {{ min_retention_days }} y {{ max_retention_days }} días. El valor predeterminado es 90.</small>
+      </label>
+      <button class="primary" type="submit">Guardar configuración</button>
+    </form>
+  </section>
+</main>
+<footer>MESHPULSE · CONFIGURACIÓN</footer>
+{% endblock %}

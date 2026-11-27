@@ -1,0 +1,147 @@
+name: meshpulse
+
+services:
+  mqtt:
+    build: ./mosquitto
+    container_name: meshpulse-mqtt
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+    volumes:
+      - ${MQTT_DATA_PATH:-./data/mosquitto}:/mosquitto/data
+
+    # Acceso MQTT sin TLS para firmware que no completa la conexión a través
+    # del terminador TLS de Traefik. La autenticación y las ACL siguen activas.
+    ports:
+      - "${MQTT_PLAIN_BIND_ADDRESS:-0.0.0.0}:${MQTT_PLAIN_PORT:-1883}:1883"
+
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 1883 -u meshpulse-collector -P \"$$(cat /mosquitto/data/collector-password)\" -t '$$SYS/broker/version' -C 1 -W 2 >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      meshpulse:
+      traefik:
+
+    labels:
+      - diun.enable=true
+      - docker-volume-backup.stop-during-backup=true
+      - traefik.enable=true
+      - traefik.tcp.routers.${MQTT_TRAEFIK_ROUTER_NAME:-meshpulse-mqtt}.entrypoints=${MQTT_TRAEFIK_ENTRYPOINT:-mqtt}
+      - traefik.tcp.routers.${MQTT_TRAEFIK_ROUTER_NAME:-meshpulse-mqtt}.rule=HostSNI(`${MQTT_DOMAIN:?Set MQTT_DOMAIN in .env}`)
+      - traefik.tcp.routers.${MQTT_TRAEFIK_ROUTER_NAME:-meshpulse-mqtt}.tls=true
+      - traefik.tcp.routers.${MQTT_TRAEFIK_ROUTER_NAME:-meshpulse-mqtt}.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-myresolver}
+      - traefik.tcp.services.${MQTT_TRAEFIK_ROUTER_NAME:-meshpulse-mqtt}.loadbalancer.server.port=1883
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
+
+  collector:
+    build: ./collector
+    container_name: meshpulse-collector
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+    depends_on:
+      mqtt:
+        condition: service_healthy
+
+    environment:
+      MQTT_HOST: mqtt
+      MQTT_PORT: 1883
+      MQTT_ROOT: meshpulse
+      MQTT_USERNAME: meshpulse-collector
+      MQTT_PASSWORD_FILE: /mosquitto-data/collector-password
+      CHANNEL_KEYS_FILE: /app-data/channel-keys.json
+      DATABASE_FILE: /app-data/meshpulse.db
+      MQTT_SHARING_FILE: /app-data/mqtt-sharing.json
+      MQTT_SHARING_STATE_FILE: /app-data/mqtt-sharing-state.json
+      MESH_SENDER_STATE_FILE: /app-data/mesh-sender.json
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
+      TZ: ${TZ:-Europe/Madrid}
+
+    volumes:
+      - ${MQTT_DATA_PATH:-./data/mosquitto}:/mosquitto-data:ro
+      - ${APP_DATA_PATH:-./data/app}:/app-data
+
+    healthcheck:
+      test: ["CMD", "test", "-f", "/app-data/collector.ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+    labels:
+      - diun.enable=true
+      - docker-volume-backup.stop-during-backup=true
+
+    networks:
+      - meshpulse
+      - outbound
+
+  admin:
+    build: ./admin
+    container_name: meshpulse-admin
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+    depends_on:
+      collector:
+        condition: service_healthy
+
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      SESSION_LIFETIME_SECONDS: ${SESSION_LIFETIME_SECONDS:-604800}
+      PASSWORD_FILE: /mosquitto-data/passwords
+      DATABASE_FILE: /app-data/meshpulse.db
+      CHANNEL_KEYS_FILE: /app-data/channel-keys.json
+      NODE_LINKS_FILE: /app-data/node-links.json
+      NODE_OWNERS_FILE: /app-data/node-owners.json
+      MQTT_SHARING_FILE: /app-data/mqtt-sharing.json
+      MQTT_SHARING_STATE_FILE: /app-data/mqtt-sharing-state.json
+      WEB_USERS_FILE: /app-data/web-users.json
+      WEB_MFA_FILE: /app-data/web-mfa.json
+      NODE_BACKUP_DIR: /app-data/node-backups
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
+      TZ: ${TZ:-Europe/Madrid}
+      MQTT_DOMAIN: ${MQTT_DOMAIN:?Set MQTT_DOMAIN in .env}
+      MQTT_PLAIN_PORT: ${MQTT_PLAIN_PORT:-1883}
+      MQTT_HOST: mqtt
+      MQTT_PORT: 1883
+      MQTT_USERNAME: meshpulse-collector
+      MQTT_PASSWORD_FILE: /mosquitto-data/collector-password
+      MQTT_ROOT: meshpulse
+      MESH_SENDER_STATE_FILE: /app-data/mesh-sender.json
+
+    volumes:
+      - ${MQTT_DATA_PATH:-./data/mosquitto}:/mosquitto-data
+      - ${APP_DATA_PATH:-./data/app}:/app-data
+
+    labels:
+      - diun.enable=true
+      - docker-volume-backup.stop-during-backup=true
+      - traefik.enable=true
+      - traefik.http.routers.${WEB_TRAEFIK_ROUTER_NAME:-meshpulse-web}.entrypoints=${WEB_TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.${WEB_TRAEFIK_ROUTER_NAME:-meshpulse-web}.rule=Host(`${WEB_DOMAIN:?Set WEB_DOMAIN in .env}`)
+      - traefik.http.routers.${WEB_TRAEFIK_ROUTER_NAME:-meshpulse-web}.tls=true
+      - traefik.http.routers.${WEB_TRAEFIK_ROUTER_NAME:-meshpulse-web}.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-myresolver}
+      - traefik.http.services.${WEB_TRAEFIK_ROUTER_NAME:-meshpulse-web}.loadBalancer.server.port=8000
+      - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
+
+    networks:
+      meshpulse:
+      traefik:
+
+networks:
+  meshpulse:
+    internal: true
+
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik}
+
+  outbound:

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Favoritos · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard">
+  <section class="intro">
+    <div><p class="eyebrow">MIS NODOS DESTACADOS</p><h1>Favoritos</h1><p class="muted">Nodos marcados desde su ficha, con tu comentario. Los favoritos son exclusivos de tu cuenta.</p></div>
+    <div class="metric"><strong>{{ favorite_nodes|length }}</strong><span>FAVORITOS</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  {% if favorite_nodes %}
+  <div class="favorite-grid">
+    {% for item in favorite_nodes %}{% set node = item.node %}
+    <article class="favorite-card">
+      <div class="favorite-head"><span class="favorite-state {{ '' if node else 'gone' }}"><i></i>{{ 'Observado' if node else 'Ya no está en la red' }}</span><code>{{ item.node_id }}</code></div>
+      {% if node %}
+      <a class="favorite-link" href="{{ url_for('node_detail', node_id_value=item.node_id) }}"><strong>{{ node.long_name or node.short_name or item.node_id }}</strong><small>{{ node.node_id }}{% if node.hardware %} · {{ node.hardware }}{% endif %}</small></a>
+      <div class="favorite-metrics">
+        <span>Visto <b class="relative-time" data-time="{{ node.last_seen }}">—</b></span>
+        <span>Batería <b>{% if node.battery_level is not none %}{{ node.battery_level|round|int }}%{% else %}—{% endif %}</b></span>
+        <span>Posición <b>{{ 'Sí' if node.latitude is not none else '—' }}</b></span>
+      </div>
+      {% else %}<div class="favorite-link"><strong>{{ item.node_id }}</strong><small>El nodo ha dejado de aparecer en la red observada.</small></div>{% endif %}
+      <form class="favorite-form" method="post" action="{{ url_for('save_node_favorite', node_id_value=item.node_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="text" name="comment" maxlength="200" placeholder="Comentario (opcional)" value="{{ item.comment }}" aria-label="Comentario del favorito">
+        <div class="favorite-buttons">
+          <button class="ghost" type="submit">Guardar</button>
+          <button class="ghost danger" type="submit" formaction="{{ url_for('remove_node_favorite', node_id_value=item.node_id) }}">Quitar</button>
+        </div>
+      </form>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty">Todavía no tienes favoritos. Abre la ficha de un nodo y márcalo como favorito.</div>{% endif %}
+</main>
+<footer>MESHPULSE · PRIVATE MESH OBSERVABILITY</footer>
+{% endblock %}

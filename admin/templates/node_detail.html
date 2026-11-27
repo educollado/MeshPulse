@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ node.long_name or node.node_id }} · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard node-detail" data-node-id="{{ node.node_id }}">
+  {% set latest_is_self_gateway = node.node_id and node.last_gateway and (node.node_id|lower == node.last_gateway|lower) %}
+  <a class="back-link" href="/">← Volver a la red</a>
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+  <section class="node-hero">
+    <div><p class="eyebrow">FICHA DEL NODO</p><h1>{{ node.long_name or node.node_id }}</h1><p class="muted">{{ node.short_name or 'Sin nombre corto' }} · {{ node.node_id }}{% if node.hardware %} · {{ node.hardware }}{% endif %}</p>
+    <div class="node-favorite-actions">
+      <form class="node-favorite {{ 'is-favorite' if is_favorite else '' }}" method="post" action="{{ url_for('save_node_favorite', node_id_value=node.node_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <span class="node-favorite-star" aria-hidden="true">★</span>
+        <input type="text" name="comment" maxlength="200" placeholder="Comentario del favorito" value="{{ favorite_comment if is_favorite else '' }}" aria-label="Comentario del favorito" required>
+        <div class="node-favorite-buttons">
+          <button class="ghost" type="submit">Guardar</button>
+          {% if is_favorite %}<button class="ghost danger" type="submit" formaction="{{ url_for('remove_node_favorite', node_id_value=node.node_id) }}">Quitar</button>{% endif %}
+        </div>
+      </form>
+    </div>
+    </div>
+    <div class="node-status"><i></i><span>Visto <b class="relative-time" data-time="{{ node.last_seen }}">—</b></span></div>
+  </section>
+
+  <section class="panel map-panel node-map-panel">
+    <div class="panel-heading"><div><span class="step">UBICACIÓN</span><h2>Posición de {{ node.long_name or node.node_id }}</h2><p class="muted">Última posición y recorrido recibido por MQTT.</p></div></div>
+    <div id="mesh-map" class="mesh-map" data-node-id="{{ node.node_id }}" data-node-name="{{ node.long_name or node.node_id }}"{% if node.latitude is not none and node.longitude is not none %} data-latitude="{{ node.latitude }}" data-longitude="{{ node.longitude }}" data-position-time="{{ node.position_time or '' }}"{% endif %}><div class="map-empty">Cargando posición…</div></div>
+    <small class="map-note">Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Arrastra y amplía el mapa; la línea muestra el recorrido registrado.</small>
+  </section>
+
+  <section class="detail-grid">
+    <article><span>BATERÍA</span><strong>{% if node.battery_level is not none %}{{ node.battery_level|round|int }}%{% else %}—{% endif %}</strong><small>{% if node.voltage is not none %}{{ '%.2f'|format(node.voltage) }} voltios{% else %}Sin telemetría{% endif %}</small></article>
+    <article><span>SEÑAL</span><strong>{% if node.rx_snr is not none and not latest_is_self_gateway %}{{ '%.1f'|format(node.rx_snr) }} dB{% else %}—{% endif %}</strong><small>{% if latest_is_self_gateway %}MQTT directo · sin medición LoRa{% elif node.rx_rssi is not none %}RSSI {{ node.rx_rssi }} dBm{% else %}Sin recepción directa{% endif %}</small></article>
+    <article><span>CANAL</span><strong>{{ node.last_channel or '—' }}</strong><small>Gateway {{ node.last_gateway or '—' }}</small></article>
+    <article><span>SALTOS LORA</span><strong>{% if node.last_route_is_own %}Propio{% elif node.last_hops_away is not none %}{{ 'Directo' if node.last_hops_away == 0 else node.last_hops_away }}{% else %}—{% endif %}</strong><small>{% if node.last_route_is_own %}Envío del propio gateway{% elif node.last_hops_away is not none %}Última ruta vía <span title="{{ node.last_hop_gateway }}">{{ node.last_hop_gateway_name or node.last_hop_gateway }}</span>{% else %}Sin información de ruta{% endif %}</small></article>
+    <article><span>POSICIÓN</span><strong>{{ 'Disponible' if node.latitude is not none else '—' }}</strong><small>{% if node.altitude is not none %}Altitud {{ node.altitude|round|int }} m{% else %}Sin altitud{% endif %}</small></article>
+    <article><span>TIEMPO ACTIVO</span><strong>{% if node.uptime_seconds is not none %}{{ (node.uptime_seconds / 3600)|round(1) }} h{% else %}—{% endif %}</strong><small>{{ node.role or 'Rol desconocido' }}</small></article>
+    <article><span>UTILIZACIÓN</span><strong>{% if node.channel_utilization is not none %}{{ '%.1f'|format(node.channel_utilization) }}%{% else %}—{% endif %}</strong><small>{% if node.air_util_tx is not none %}TX {{ '%.1f'|format(node.air_util_tx) }}%{% else %}Sin métricas de radio{% endif %}</small></article>
+  </section>
+
+  <section class="chart-history" data-history-retention-days="{{ history_retention_days }}">
+    <div class="chart-history-header">
+      <div><span class="step">HISTÓRICO</span><h2>Periodo de las gráficas</h2></div>
+      <div class="history-range" role="group" aria-label="Periodo mostrado en las gráficas">
+        <button type="button" data-history-range="1d">1 día</button>
+        <button type="button" data-history-range="7d">1 semana</button>
+        <button type="button" data-history-range="30d">1 mes</button>
+        <button type="button" data-history-range="all">Todo ({{ history_retention_days }} días)</button>
+      </div>
+    </div>
+  <div class="chart-grid">
+    <article class="panel chart-card"><div><span class="step">01</span><h2>Batería y voltaje</h2></div><canvas class="history-chart" data-series="battery" height="190"></canvas><p class="chart-empty">Esperando muestras de batería o voltaje.</p></article>
+    <article class="panel chart-card"><div><span class="step">02</span><h2>Señal SNR</h2></div><canvas class="history-chart" data-series="signal" height="190"></canvas><p class="chart-empty">Esperando muestras de señal.</p></article>
+    <article class="panel chart-card chart-card-wide"><div><span class="step">03</span><h2>Uso de radio</h2></div><canvas class="history-chart" data-series="radio" height="190"></canvas><p class="chart-empty">Esperando métricas de utilización de radio.</p><p class="chart-note">Las marcas discontinuas indican reinicios detectados cuando el tiempo activo vuelve a empezar.</p></article>
+  </div>
+  </section>
+
+  {% if latest_telemetry or node.is_owned %}<section class="node-data-grid{% if not latest_telemetry or not node.is_owned %} single{% endif %}">
+  {% if latest_telemetry %}<article class="panel telemetry-panel"><div><span class="step">03</span><h2>Última telemetría completa</h2></div><div class="telemetry-groups">
+    {% for category, values in latest_telemetry.items() %}{% if values is mapping %}<article><h3>{{ category|replace('_',' ') }}</h3>{% for key, value in values.items() %}<div><span>{{ key|replace('_',' ') }}</span><strong>{{ value }}</strong></div>{% endfor %}</article>{% endif %}{% endfor %}
+  </div></article>{% endif %}
+  {% if node.is_owned %}<article class="panel insight-card">
+    <div class="insight-heading"><div><span class="step">VECINOS</span><h2>Información de vecinos</h2><p class="muted">Nodos escuchados directamente durante las últimas 24 horas y calidad SNR del enlace.</p></div>{% if neighbor_report_at %}<small class="relative-time" data-time="{{ neighbor_report_at }}">—</small>{% endif %}</div>
+    {% if neighbors %}<div class="neighbor-list">
+      {% for neighbor in neighbors %}{% if neighbor.has_profile %}<a class="neighbor-row" href="{{ url_for('node_detail', node_id_value=neighbor.node_id_hex) }}">{% else %}<div class="neighbor-row">{% endif %}<span><strong>{{ neighbor.name }}</strong><code>{{ neighbor.node_id_hex }}</code></span><strong>{% if neighbor.get('snr') is not none %}{{ '%.1f'|format(neighbor.get('snr')) }} dB{% else %}—{% endif %}</strong>{% if neighbor.get('last_rx_time') %}<time class="relative-time" data-time="{{ neighbor.get('last_rx_time') }}">—</time>{% else %}<small>Sin hora RX</small>{% endif %}{% if neighbor.has_profile %}</a>{% else %}</div>{% endif %}{% endfor %}
+    </div>{% else %}<p class="insight-empty">Todavía no se ha recibido una lista de vecinos de este nodo. Activa Neighbor Info y conserva «Transmitir por LoRa» desactivado; esta lista llega periódicamente por MQTT y no se puede forzar mediante una petición MQTT.</p>{% endif %}
+  </article>{% endif %}
+  </section>{% endif %}
+
+  <section class="packet-section"><div class="section-title"><span class="step">05</span><h2>Paquetes del nodo</h2></div>
+    <div class="kind-chips">{% for item in kinds %}<span><b>{{ item.count }}</b> {{ item.kind }}</span>{% endfor %}</div>
+    <div class="observed-table-wrap"><table class="observed-table"><thead><tr><th>Hora</th><th>Tipo</th><th>Canal</th><th>Gateway</th><th>Ruta</th><th>Radio</th><th>Contenido</th></tr></thead><tbody>
+      {% for packet in packets %}{% set packet_is_self_gateway = packet.gateway_id and (packet.gateway_id|lower == node.node_id|lower) %}<tr><td class="relative-time" data-time="{{ packet.received_at }}">—</td><td><code>{{ packet.kind }}</code><small>{{ 'descifrado' if packet.decrypted else 'cifrado' }}</small></td><td>{{ packet.channel_id or '—' }}</td><td>{{ packet.gateway_id or '—' }}</td><td>{% if packet.kind == 'map_report' %}MQTT directo{% elif packet.hops_away is not none %}{{ 'Directo' if packet.hops_away == 0 else packet.hops_away ~ (' salto' if packet.hops_away == 1 else ' saltos') }}{% else %}—{% endif %}</td><td>{% if packet.rx_snr is not none and not packet_is_self_gateway %}SNR {{ '%.1f'|format(packet.rx_snr) }}<small>RSSI {{ packet.rx_rssi }}</small>{% else %}—{% endif %}</td><td>{{ packet.summary or '—' }}</td></tr>{% else %}<tr><td colspan="7">Sin paquetes.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% if owned_username and not messaging_only %}<section class="panel node-danger-zone">
+    <div><span class="step">ZONA DE PELIGRO</span><h2>Eliminar este nodo</h2><p class="muted">Borra el nodo, todo su histórico local, favoritos, reglas de compartición y el usuario MQTT <code>{{ owned_username }}</code>.</p></div>
+    <form method="post" action="{{ url_for('purge_node', username=owned_username) }}" data-confirm="¿Eliminar por completo {{ node.long_name or node.node_id }}? También se revocará {{ owned_username }} y se borrarán todos sus históricos. Esta acción no se puede deshacer.">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="ghost node-purge" type="submit">Eliminar nodo por completo</button>
+    </form>
+  </section>{% endif %}
+</main>
+<footer>MESHPULSE · NODE DETAIL</footer>
+{% endblock %}

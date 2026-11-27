@@ -1,0 +1,6 @@
+# La cuenta interna puede consultar el estado del broker para el healthcheck.
+user meshpulse-collector
+topic read $SYS/broker/version
+
+# Todo usuario autenticado queda confinado a la raíz de MeshPulse.
+pattern readwrite meshpulse/#

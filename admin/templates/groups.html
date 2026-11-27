@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Grupos · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard groups-page">
+  <section class="intro">
+    <div><p class="eyebrow">CONVERSACIONES MQTT</p><h1>Grupos</h1><p class="muted">Consulta el historial y responde a través de un gateway con downlink.</p></div>
+    <div class="metric"><strong>{{ total_messages }}</strong><span>MENSAJES</span></div>
+  </section>
+  {% if groups %}
+  <div class="groups-layout">
+    <aside class="group-picker panel">
+      <nav class="group-list" aria-label="Canales disponibles">
+        {% for group in groups %}<a class="{{ 'active' if group.name == selected_channel else '' }}" href="{{ url_for('groups', canal=group.name) }}">
+          <span><strong>{{ group.name }}</strong><small>{% if group.last_message_at %}<time data-time="{{ group.last_message_at }}">—</time>{% else %}Sin mensajes{% endif %}</small></span><b>{{ group.count }}</b>
+        </a>{% endfor %}
+      </nav>
+    </aside>
+    <section class="conversation panel">
+      {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert group-alert {{ category }}">{{ message }}</div>{% endfor %}
+      <header class="conversation-header">
+        <div><p class="eyebrow">CANAL</p><h2>{{ selected_channel }}</h2></div>
+        <span>{{ total_messages }} {{ 'mensaje' if total_messages == 1 else 'mensajes' }}</span>
+      </header>
+      <div class="conversation-stream" data-scroll-bottom>
+        {% for message in messages %}
+        <article class="message-bubble">
+          <header>
+            {% if message.node_id %}<a href="{{ url_for('node_detail', node_id_value=message.node_id) }}">{{ message.node_name }}</a>{% else %}<strong>{{ message.node_name }}</strong>{% endif %}
+            <time data-absolute-time="{{ message.received_at }}">—</time>
+          </header>
+          <p>{{ message.text }}</p>
+          <div class="message-meta">
+            {% if message.node_id %}<small>{{ message.node_id }}</small>{% endif %}
+            {% if message.gateways %}<small class="message-route">Recibido vía
+              {% for gateway in message.gateways %}<a href="{{ url_for('node_detail', node_id_value=gateway.node_id) }}">{{ gateway.name }}</a>{{ ', ' if not loop.last else '' }}{% endfor %}
+            </small>{% endif %}
+          </div>
+        </article>
+        {% else %}<div class="empty group-empty"><strong>Aún no hay mensajes en {{ selected_channel }}.</strong><span>Cuando el servidor reciba y descifre uno, aparecerá aquí.</span></div>{% endfor %}
+      </div>
+      {% if total_pages > 1 %}<nav class="message-pagination" aria-label="Páginas del historial">
+        <span>Página {{ page }} de {{ total_pages }}</span>
+        <div>
+          {% if page < total_pages %}<a class="ghost" href="{{ url_for('groups', canal=selected_channel, pagina=page + 1) }}">← Más antiguos</a>{% endif %}
+          {% if page > 1 %}<a class="ghost" href="{{ url_for('groups', canal=selected_channel, pagina=page - 1) }}">Más recientes →</a>{% endif %}
+        </div>
+      </nav>{% endif %}
+      {% if can_send %}<form class="message-composer" method="post" action="{{ url_for('send_group_message', channel=selected_channel) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label for="group-message">Responder en {{ selected_channel }}</label>
+        <div>
+          <textarea id="group-message" name="message" rows="2" required maxlength="{{ max_message_bytes }}" placeholder="Escribe como {{ current_web_user }}…" aria-describedby="send-help"></textarea>
+          <button class="primary" type="submit">Enviar</button>
+        </div>
+        <small id="send-help">Se enviará con tu identidad Meshtastic · máximo {{ max_message_bytes }} bytes · requiere un nodo conectado con downlink de {{ selected_channel }}.</small>
+      </form>{% else %}<p class="composer-disabled">Añade la PSK de {{ selected_channel }} en Opciones para poder responder.</p>{% endif %}
+    </section>
+  </div>
+  {% else %}
+  <div class="empty groups-empty"><strong>No hay grupos configurados.</strong><span>Añade la PSK de un canal en Canales para que aparezca aquí.</span><a class="primary-link" href="{{ url_for('configuration') }}">Ir a Canales</a></div>
+  {% endif %}
+  <p class="groups-note">Cada cuenta usa una identidad Meshtastic persistente. Los grupos se cifran con la PSK del canal; los mensajes privados usan PKI y sólo puede descifrarlos la identidad destinataria.</p>
+</main>
+<footer class="groups-footer">MESHPULSE · GROUP MESSAGES</footer>
+{% endblock %}

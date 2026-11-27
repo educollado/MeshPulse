@@ -1,0 +1,42 @@
+.activity-filter {
+  display: flex;
+  align-items: end;
+  gap: .7rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.2rem;
+  background: white;
+  border: 1px solid var(--line);
+}
+
+.activity-filter label {
+  margin-right: auto;
+}
+
+.activity-filter select {
+  min-width: 260px;
+  border: 1px solid var(--line);
+  background: #fafbf8;
+  color: var(--ink);
+  padding: .72rem 2.2rem .72rem .8rem;
+  font: inherit;
+}
+
+.activity-filter a {
+  align-self: center;
+  color: var(--teal);
+  font-size: .72rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .activity-filter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .activity-filter select {
+    min-width: 0;
+    width: 100%;
+  }
+}

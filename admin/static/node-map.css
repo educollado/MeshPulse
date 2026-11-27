@@ -1,0 +1,15 @@
+.node-map-panel {
+  margin-bottom: 1.2rem;
+}
+
+.node-map-panel .mesh-map {
+  height: min(52vh, 480px);
+  min-height: 320px;
+}
+
+@media (max-width: 800px) {
+  .node-map-panel .mesh-map {
+    height: 340px;
+    min-height: 0;
+  }
+}

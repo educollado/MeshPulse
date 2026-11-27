@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Acceso · MeshPulse{% endblock %}
+{% block body %}
+<main class="login-shell">
+  <section class="brand-panel">
+    <div class="brand-mark">MP</div>
+    <p class="eyebrow">PRIVATE MESH UPLINK</p>
+    <h1>Tu malla.<br><span>Tu señal.</span></h1>
+    <p class="lede">Un enlace MQTT privado para tus nodos Meshtastic, cifrado y bajo tu control.</p>
+    <div class="signal"><i></i><i></i><i></i><i></i><span>Broker preparado</span></div>
+  </section>
+  <section class="login-card">
+    <p class="eyebrow">ADMINISTRACIÓN</p>
+    <h2>Bienvenido</h2>
+    <p class="muted">Identifícate para gestionar los accesos de tus nodos.</p>
+    {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Usuario<input name="username" autocomplete="username" required autofocus></label>
+      <label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Entrar <span>→</span></button>
+    </form>
+  </section>
+</main>
+{% endblock %}

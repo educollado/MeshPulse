@@ -1,0 +1,32 @@
+.node-danger-zone {
+  align-items: center;
+  border-color: #d9b7b7;
+  display: flex;
+  gap: 2rem;
+  justify-content: space-between;
+  margin-top: 3rem;
+  padding: 1.5rem 2rem;
+}
+
+.node-danger-zone h2 { margin-bottom: .25rem; }
+.node-danger-zone p { margin: 0; }
+
+.node-purge {
+  border-color: #d9b7b7;
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+.node-purge:hover {
+  background: #fbeeee;
+  border-color: var(--danger);
+}
+
+@media (max-width: 800px) {
+  .node-danger-zone {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .node-purge { width: 100%; }
+}

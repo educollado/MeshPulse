@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Backups de equipos · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+
+<main class="dashboard devices-page backups-page">
+  <nav class="device-subnav"><a href="{{ url_for('devices') }}">Generador</a><a class="active" href="{{ url_for('device_backups') }}">Backups</a></nav>
+  <section class="intro">
+    <div><p class="eyebrow">COPIAS DE SEGURIDAD</p><h1>Backups de equipos</h1><p class="muted">Guarda y restaura configuración, módulos, posición y canales de tus nodos.</p></div>
+    <div class="metric"><strong>{{ backups|length }}</strong><span>BACKUPS</span></div>
+  </section>
+
+  {% for category, message in get_flashed_messages(with_categories=true) %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+
+  <div class="backup-methods">
+    <section class="panel backup-card">
+      <span class="step">01 · IP</span><h2>Backup desde el servidor</h2><p class="muted">MeshPulse conecta directamente con el nodo por su dirección IP.</p>
+      <form method="post" action="{{ url_for('create_device_backup') }}" class="backup-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Nombre del nodo<input name="label" maxlength="48" placeholder="kalamos-casa" required></label>
+        <label>Dirección IP<input name="target" value="192.168.101.53" inputmode="decimal" required></label>
+        <button class="primary" type="submit">Crear backup <span>↓</span></button>
+      </form>
+    </section>
+
+    <section class="panel backup-card">
+      <span class="step">02 · USB / LOCAL</span><h2>Guardar un backup local</h2><p class="muted">Ejecuta el comando en el ordenador que tiene conectado el nodo y sube después el YAML.</p>
+      <pre><code>meshtastic --port /dev/ttyUSB0 --export-config backup.yaml --export-format yaml</code></pre>
+      <form method="post" action="{{ url_for('import_device_backup') }}" enctype="multipart/form-data" class="backup-upload">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Archivo de backup<input type="file" name="backup" accept=".yaml,.yml,.cfg" required></label>
+        <button class="ghost" type="submit">Subir a MeshPulse</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="backup-library">
+    <div class="section-title"><span class="step">03</span><h2>Backups guardados</h2><small class="backup-limit-note">Se conservan los 5 más recientes de cada nodo.</small></div>
+    {% if backups %}<div class="backup-list">
+      {% for group in groups %}<details class="backup-group">
+        <summary class="backup-group-header"><strong class="backup-group-node">{{ group.node }}</strong><small><strong>{{ group.backups|length }}</strong> copia{{ '' if group.backups|length == 1 else 's' }} · última <span class="relative-time" data-time="{{ group.backups[0].created_at }}">—</span></small></summary>
+        {% for backup in group.backups %}<article class="backup-row">
+        <div class="backup-file"><strong>{{ backup.name }}</strong><small><span class="relative-time" data-time="{{ backup.created_at }}">—</span> · {{ (backup.size / 1024)|round(1) }} KB</small></div>
+        <a class="ghost" href="{{ url_for('download_device_backup', filename=backup.name) }}">Descargar</a>
+        {% if backup.direct_restore %}<details><summary class="ghost">Restaurar por IP</summary>
+          <form method="post" action="{{ url_for('restore_device_backup', filename=backup.name) }}" class="restore-form" data-confirm="La restauración sustituirá la configuración y los canales del nodo. ¿Continuar?">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <p><strong>Atención:</strong> el nodo aplicará esta configuración y puede reiniciarse.</p>
+            <label>Dirección IP<input name="target" value="192.168.101.53" required></label>
+            <label>Confirmación<input name="confirmation" placeholder="Escribe RESTAURAR" autocomplete="off" required></label>
+            <button class="danger-action" type="submit">Restaurar este backup</button>
+          </form>
+        </details>{% else %}<small class="local-restore">Restauración desde la aplicación que generó el .cfg</small>{% endif %}
+        <form class="backup-delete" method="post" action="{{ url_for('delete_device_backup', filename=backup.name) }}" data-confirm="¿Borrar el backup {{ backup.name }}? Esta acción no se puede deshacer.">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="danger-action" type="submit">Borrar</button>
+        </form>
+      </article>{% endfor %}
+      </details>{% endfor %}
+    </div>{% else %}<div class="empty">Todavía no hay backups guardados en el servidor.</div>{% endif %}
+  </section>
+
+  <section class="panel local-restore-help">
+    <span class="step">RESTAURACIÓN LOCAL</span><h2>Restaurar un YAML por USB</h2><p class="muted">Descarga el backup y ejecuta en el ordenador conectado al nodo:</p>
+    <pre><code>meshtastic --port /dev/ttyUSB0 --configure backup.yaml</code></pre>
+  </section>
+</main>
+<footer>MESHPULSE · DEVICE BACKUPS</footer>
+{% endblock %}

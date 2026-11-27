@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Actividad · MeshPulse{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="dashboard">
+  <section class="intro"><div><p class="eyebrow">TRÁFICO MQTT</p><h1>Actividad reciente</h1><p class="muted">Últimos paquetes recibidos, ordenados por hora de llegada.</p></div><div class="metric"><strong>{{ packets|length }}</strong><span>EVENTOS</span></div></section>
+  <form class="activity-filter" method="get" action="{{ url_for('activity') }}">
+    <label for="activity-kind">Tipo de mensaje</label>
+    <select id="activity-kind" name="tipo" data-auto-submit>
+      <option value="">Todos los tipos ({{ total_packets }})</option>
+      {% for item in packet_kinds %}<option value="{{ item.kind }}" {{ 'selected' if selected_kind == item.kind else '' }}>{{ item.label }} ({{ item.count }})</option>{% endfor %}
+    </select>
+    <button class="ghost" type="submit">Aplicar filtro</button>
+    {% if selected_kind %}<a href="{{ url_for('activity') }}">Quitar filtro</a>{% endif %}
+  </form>
+  <section class="activity-feed">
+    {% for packet in packets %}<article class="activity-item" data-kind="{{ packet.kind }}">
+      <div class="activity-kind {{ 'locked' if not packet.decrypted else '' }}"><i></i><code>{{ packet.kind }}</code></div>
+      <div class="activity-main">
+        {% if packet.node_id %}<a href="{{ url_for('node_detail', node_id_value=packet.node_id) }}"><strong>{{ packet.node_name }}</strong></a>{% else %}<strong>Nodo {{ packet.sender_num }}</strong>{% endif %}
+        <p>{{ packet.summary or 'Sin contenido adicional' }}</p>
+        <small>{{ packet.channel_id or 'sin canal' }} · vía <span title="{{ packet.gateway_id or 'desconocido' }}">{{ packet.gateway_name or packet.gateway_id or 'desconocido' }}</span>{% if packet.rx_snr is not none %} · SNR {{ '%.1f'|format(packet.rx_snr) }}{% endif %}</small>
+      </div>
+      <time class="relative-time" data-time="{{ packet.received_at }}">—</time>
+    </article>{% else %}<div class="empty">No hay paquetes del tipo seleccionado.</div>{% endfor %}
+  </section>
+</main>
+<footer>MESHPULSE · NETWORK ACTIVITY</footer>
+{% endblock %}
